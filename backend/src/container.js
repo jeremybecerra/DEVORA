@@ -1,5 +1,6 @@
 import { verificarContrato } from './repositories/contrato.js';
 import { crearRepositoriosMemoria } from './repositories/memory/index.js';
+import { CocinaService } from './services/cocina.service.js';
 import { ComensalService } from './services/comensal.service.js';
 import { MesaService } from './services/mesa.service.js';
 import { PagoService } from './services/pago.service.js';
@@ -18,10 +19,11 @@ export async function buildContainer(config, { repositorios } = {}) {
   const comensalService = new ComensalService(repos, { mesaService });
   const pedidoService = new PedidoService(repos, { mesaService, comensalService, productoService });
   const pagoService = new PagoService(repos, { pedidoService });
+  const cocinaService = new CocinaService(repos);
 
   return {
     fuenteDatos: repos.fuente ?? config.dataSource,
-    services: Object.freeze({ mesaService, productoService, comensalService, pedidoService, pagoService }),
+    services: Object.freeze({ mesaService, productoService, comensalService, pedidoService, pagoService, cocinaService }),
     verificarSalud: () => repos.verificarSalud(),
     cerrar: () => repos.cerrar(),
   };

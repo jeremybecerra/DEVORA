@@ -1,7 +1,7 @@
 # DEVORA · Contrato API del segundo parcial (v1 — PROPUESTA)
 
 **Responsable:** Pamela (backend). **Estado:** propuesta para confirmar con Adriana, Alejandra y Jeremy.
-Nada de esto está implementado todavía; cuando una ruta esté implementada y probada se pasará a `backend/API.md`.
+**Implementado (en memoria):** R1, R2, R8, R9, sección 3 y sección 6 (cocina) — ver `backend/API.md`. El resto sigue pendiente; cuando una ruta esté implementada y probada se pasa a `backend/API.md`.
 
 Base: `/api` · JSON · fechas en UTC ISO 8601 · errores con el mismo formato del primer parcial
 (`{ codigo, mensaje, detalles? }`). Nuevos códigos: `401 NO_AUTENTICADO`, `403 SIN_PERMISO`,

@@ -1,6 +1,7 @@
 import { ConcurrencyError, ConflictError, NotFoundError } from '../domain/errors.js';
 import { lineSubtotal, sumAmounts } from '../domain/money.js';
-import { ESTADOS_PEDIDO, ESTADOS_PEDIDO_EDITABLES, RULES, TRANSICIONES_PEDIDO } from '../domain/rules.js';
+import { todosPendientes } from '../domain/estados.js';
+import { ESTADOS_PEDIDO, ESTADOS_PEDIDO_EDITABLES, RULES } from '../domain/rules.js';
 import {
   parseEstadoPedido, parseIdempotencyKey, parseItems, parseMesaId, parsePositiveId, requireBody,
 } from '../domain/validators.js';
@@ -90,6 +91,10 @@ export class PedidoService {
     if (!ESTADOS_PEDIDO_EDITABLES.includes(pedido.estado)) {
       throw new ConflictError(`El pedido está «${pedido.estado}» y ya no admite productos nuevos. Haz un pedido nuevo.`, 'PEDIDO_CERRADO');
     }
+    // Regla R8: si cocina ya empezó alguna línea, no se toca el pedido (no se pisa su estado).
+    if (!todosPendientes(pedido.detalles)) {
+      throw new ConflictError('La cocina ya empezó a preparar este pedido. Haz un pedido nuevo para agregar productos.', 'PEDIDO_CERRADO');
+    }
     await this.mesaService.obtenerAbierta(pedido.mesaId);
 
     const cantidades = new Map(pedido.detalles.map((detalle) => [detalle.productoId, detalle.cantidad]));
@@ -122,15 +127,21 @@ export class PedidoService {
     return actualizado;
   }
 
-  /** Cambio de estado desde el panel del restaurante, respetando las transiciones permitidas. */
+  /**
+   * Desde el segundo parcial el estado del pedido se calcula con sus detalles (cocina y mesero los
+   * avanzan). El panel solo puede cancelar, y únicamente si cocina todavía no empezó nada.
+   */
   async cambiarEstado(id, body) {
     const pedidoId = parsePositiveId(id, 'id', 'el pedido');
     const estado = parseEstadoPedido(requireBody(body).estado);
     return this.#conReintentos(async () => {
       const pedido = await this.obtener(pedidoId);
       if (estado === pedido.estado) return pedido;
-      if (!TRANSICIONES_PEDIDO[pedido.estado].includes(estado)) {
-        throw new ConflictError(`No se puede pasar un pedido de «${pedido.estado}» a «${estado}».`, 'TRANSICION_INVALIDA');
+      if (estado !== ESTADOS_PEDIDO.CANCELADO) {
+        throw new ConflictError('El estado del pedido avanza solo desde cocina y mesero. Desde el panel solo se puede cancelar.', 'TRANSICION_INVALIDA');
+      }
+      if (pedido.estado !== ESTADOS_PEDIDO.RECIBIDO || !todosPendientes(pedido.detalles)) {
+        throw new ConflictError('Solo se puede cancelar un pedido que la cocina todavía no empezó.', 'TRANSICION_INVALIDA');
       }
       const actualizado = await this.pedidos.actualizarEstado(pedido.id, estado, pedido.version);
       if (!actualizado) throw new NotFoundError(`El pedido ${pedido.id} no existe.`);

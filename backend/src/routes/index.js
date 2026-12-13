@@ -1,4 +1,5 @@
 import { Router } from 'express';
+import { crearCocinaRouter } from './cocina.routes.js';
 import { crearComensalesRouter } from './comensales.routes.js';
 import { crearMesasRouter } from './mesas.routes.js';
 import { crearPagosRouter } from './pagos.routes.js';
@@ -14,6 +15,7 @@ const RUTAS = [
   'POST /api/comensales', 'GET /api/comensales/:id',
   'GET /api/pedidos', 'POST /api/pedidos', 'GET /api/pedidos/:id',
   'POST /api/pedidos/:id/items', 'PATCH /api/pedidos/:id/estado',
+  'GET /api/cocina/cola', 'PATCH /api/cocina/detalles/:id/estado',
 ];
 
 /**
@@ -30,5 +32,6 @@ export function crearApiRouter(services, { fuenteDatos, verificarSalud, logger }
   router.use('/comensales', crearComensalesRouter(services));
   router.use(crearPagosRouter(services));
   router.use('/pedidos', crearPedidosRouter(services));
+  router.use('/cocina', crearCocinaRouter(services));
   return router;
 }

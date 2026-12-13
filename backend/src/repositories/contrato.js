@@ -12,7 +12,12 @@
  *
  * @typedef {{ id: number, mesaId: string, nombre: string, creadoEn: string }} Comensal
  *
- * @typedef {{ productoId: number, nombre: string, cantidad: number, precio: number, subtotal: number }} DetallePedido
+ * @typedef {{ productoId: number, nombre: string, cantidad: number, precio: number, subtotal: number,
+ *   detalleId?: number, estado?: string }} DetallePedido
+ *
+ * @typedef {{ detalleId: number, pedidoId: number, mesaId: string, comensalId: number, comensalNombre: string,
+ *   productoId: number, nombre: string, cantidad: number, estado: string, fecha: string,
+ *   actualizadoEn: string, listoEn: string|null }} LineaCocina
  *
  * @typedef {{ id: number, mesaId: string, comensalId: number, comensalNombre: string,
  *   estado: string, fecha: string, actualizadoEn: string, version: number,
@@ -42,6 +47,10 @@
  * @property {(filtros: { mesaId?: string, estado?: string }) => Promise<Pedido[]>} listar
  * @property {(id: number, datos: { detalles: DetallePedido[], total: number, estado: string }, versionEsperada: number) => Promise<Pedido|null>} actualizarDetalles
  * @property {(id: number, estado: string, versionEsperada: number) => Promise<Pedido|null>} actualizarEstado
+ * @property {() => Promise<LineaCocina[]>} listarDetallesCocina  Detalles pendientes, en preparación y listos.
+ * @property {(detalleId: number) => Promise<LineaCocina|null>} buscarDetalle
+ * @property {(detalleId: number, estado: string, estadoEsperado: string) => Promise<LineaCocina|null>} actualizarEstadoDetalle
+ *   Cambia el estado solo si el detalle sigue en estadoEsperado (si no, ConcurrencyError) y recalcula el pedido.
  *
  * @typedef {Object} Repositorios
  * @property {MesaRepository} mesas
@@ -56,7 +65,8 @@ export const METODOS_REQUERIDOS = Object.freeze({
   mesas: ['listar', 'buscarPorId'],
   productos: ['listar', 'buscarPorIds'],
   comensales: ['crear', 'buscarPorId'],
-  pedidos: ['crear', 'buscarPorId', 'buscarPorClaveIdempotencia', 'listar', 'actualizarDetalles', 'actualizarEstado'],
+  pedidos: ['crear', 'buscarPorId', 'buscarPorClaveIdempotencia', 'listar', 'actualizarDetalles', 'actualizarEstado',
+    'listarDetallesCocina', 'buscarDetalle', 'actualizarEstadoDetalle'],
 });
 
 /** Verifica al arrancar que una implementación cumple el contrato; evita errores a mitad de una solicitud. */

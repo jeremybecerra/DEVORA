@@ -154,7 +154,30 @@ Para el panel del restaurante.
 ```json
 { "estado": "en_preparacion" }
 ```
-Transiciones permitidas: `recibido → en_preparacion → listo → entregado`; `recibido` o `en_preparacion → cancelado`. Otra transición responde `409 TRANSICION_INVALIDA`.
+**Segundo parcial:** solo admite `{ "estado": "cancelado" }` y solo si la cocina no empezó ningún detalle. El estado del pedido ahora se calcula desde sus detalles (lo avanzan cocina y mesero). Cualquier otro cambio responde `409 TRANSICION_INVALIDA`.
+
+## Cocina (segundo parcial)
+
+Cada detalle de un pedido trae ahora `detalleId` y `estado` (`pendiente`, `en_preparacion`, `listo`, `recogido`, `entregado`, `cancelado`). `POST /api/pedidos/:id/items` responde `409 PEDIDO_CERRADO` si la cocina ya empezó algún detalle.
+
+Estado del pedido calculado: todos cancelados → `cancelado`; todos entregados → `entregado`; todos listos o más → `listo`; alguno empezó → `en_preparacion`; si no → `recibido`.
+
+### `GET /api/cocina/cola`
+Detalles en `pendiente`, `en_preparacion` o `listo`, del más antiguo al más nuevo. Sin importes.
+```json
+[
+  { "detalleId": 1, "pedidoId": 1, "mesaId": "05", "comensalId": 1, "comensalNombre": "Pame",
+    "productoId": 1, "nombre": "Silpancho", "cantidad": 2, "estado": "pendiente",
+    "fecha": "2026-12-13T20:03:00.000Z", "actualizadoEn": "2026-12-13T20:03:00.000Z", "listoEn": null }
+]
+```
+
+### `PATCH /api/cocina/detalles/:id/estado` → `200`
+```json
+{ "estado": "en_preparacion" }
+```
+Responde la línea actualizada. Solo `pendiente → en_preparacion → listo`; otro paso → `409 TRANSICION_INVALIDA`; otro valor → `400`. Repetir el estado actual responde `200` sin cambios (idempotente).
+Con `DATA_SOURCE=mysql` responde `501` hasta aplicar la migración 002.
 
 ## Fuera del alcance del primer incremento
 

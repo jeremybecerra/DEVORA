@@ -1,5 +1,5 @@
 import mysql from 'mysql2/promise';
-import { ConcurrencyError } from '../../domain/errors.js';
+import { ConcurrencyError, NotImplementedError } from '../../domain/errors.js';
 import { protegerConexion } from './conexion.js';
 
 /**
@@ -184,6 +184,11 @@ export async function crearRepositoriosMysql(dbConfig) {
       }
       return pedidos.buscarPorId(id);
     },
+    // Cocina por detalle: requiere la migración 002 (estado_preparacion en detalles_pedido).
+    // Mientras tanto responde 501 y el resto de la API con MySQL sigue funcionando igual.
+    async listarDetallesCocina() { throw sinMigracion002(); },
+    async buscarDetalle() { throw sinMigracion002(); },
+    async actualizarEstadoDetalle() { throw sinMigracion002(); },
   };
 
   return protegerConexion({
@@ -235,4 +240,8 @@ export async function crearRepositoriosMysql(dbConfig) {
       await pool.end();
     },
   });
+}
+
+function sinMigracion002() {
+  return new NotImplementedError('La cola de cocina con MySQL estará disponible al aplicar la migración 002. Usa DATA_SOURCE=memory para probarla.');
 }

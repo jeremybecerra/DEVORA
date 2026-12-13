@@ -24,6 +24,9 @@ class AplicacionComensal {
     this.products = [];
     this.category = null;
     this.guest = this.session.guest || null;
+
+// Recuperar autenticación al recargar la página.
+    this.api.setToken?.(this.guest?.token || null);
     this.order = this.session.order || null;
     this.payment = this.session.payment || null;
     this.checkout = null;

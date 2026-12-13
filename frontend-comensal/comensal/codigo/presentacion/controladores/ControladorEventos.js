@@ -49,7 +49,15 @@ export class ControladorEventos {
     try {
       const guest = await this.api.registerGuest(this.tableId, name);
       if (guest?.id == null) throw new Error("El servidor no confirmó la identificación del comensal.");
-      this.guest = { id: guest.id, nombre: guest.nombre || name };
+      this.guest = {
+      id: guest.id,
+      nombre: guest.nombre || name,
+      sesionId: guest.sesionId ?? null,
+      token: guest.token ?? null,
+      modalidadPago: guest.modalidadPago || "sin_definir",
+};
+
+this.api.setToken?.(this.guest.token);
       this.saveSession();
       this.busy = false;
       await this.loadMenu();

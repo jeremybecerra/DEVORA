@@ -14,8 +14,9 @@ export class PedidoService {
    *           comensalService: import('./comensal.service.js').ComensalService,
    *           productoService: import('./producto.service.js').ProductoService }} servicios
    */
-  constructor({ pedidos }, { mesaService, comensalService, productoService }) {
+  constructor({ pedidos }, { mesaService, comensalService, productoService, sesionService }) {
     this.pedidos = pedidos;
+    this.sesionService = sesionService;
     this.mesaService = mesaService;
     this.comensalService = comensalService;
     this.productoService = productoService;
@@ -42,12 +43,20 @@ export class PedidoService {
     }
 
     await this.mesaService.obtenerAbierta(mesaId);
-    await this.comensalService.obtenerDeMesa(comensalId, mesaId);
+    const comensal = await this.comensalService.obtenerDeMesa(comensalId, mesaId);
+    const sesionId = comensal.sesionId ?? null;
+    if (sesionId && this.sesionService) {
+      const sesion = await this.sesionService.obtener(sesionId);
+      if (sesion.estado === 'cerrada') {
+        throw new ConflictError('La visita a esta mesa ya terminó. Vuelve a escanear el QR para registrarte.', 'SESION_CERRADA');
+      }
+    }
     const detalles = await this.#armarDetalles(items);
 
     const pedido = await this.pedidos.crear({
       mesaId,
       comensalId,
+      sesionId,
       estado: ESTADOS_PEDIDO.RECIBIDO,
       detalles,
       total: sumAmounts(detalles.map((detalle) => detalle.subtotal)),

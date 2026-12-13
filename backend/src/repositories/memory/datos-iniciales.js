@@ -1,17 +1,24 @@
 /**
  * Datos de prueba para trabajar sin base de datos. Son los mismos que usa la demostración:
  * mesas 01 a 07 abiertas, la 08 cerrada y un producto agotado para probar los errores.
+ * Segundo parcial: cada mesa tiene capacidad 4 y hay tres meseros ficticios (los mismos ids
+ * que los datos del piloto de Adriana, 01_datos_piloto.sql).
  */
 export const DATOS_INICIALES = Object.freeze({
   mesas: [
-    { id: '01', nombre: 'Mesa 01', estado: 'abierta' },
-    { id: '02', nombre: 'Mesa 02', estado: 'abierta' },
-    { id: '03', nombre: 'Mesa 03', estado: 'abierta' },
-    { id: '04', nombre: 'Mesa 04', estado: 'abierta' },
-    { id: '05', nombre: 'Mesa 05', estado: 'abierta' },
-    { id: '06', nombre: 'Mesa 06', estado: 'abierta' },
-    { id: '07', nombre: 'Mesa 07', estado: 'abierta' },
-    { id: '08', nombre: 'Mesa 08', estado: 'cerrada' },
+    { id: '01', nombre: 'Mesa 01', estado: 'abierta', capacidad: 4 },
+    { id: '02', nombre: 'Mesa 02', estado: 'abierta', capacidad: 4 },
+    { id: '03', nombre: 'Mesa 03', estado: 'abierta', capacidad: 4 },
+    { id: '04', nombre: 'Mesa 04', estado: 'abierta', capacidad: 4 },
+    { id: '05', nombre: 'Mesa 05', estado: 'abierta', capacidad: 4 },
+    { id: '06', nombre: 'Mesa 06', estado: 'abierta', capacidad: 4 },
+    { id: '07', nombre: 'Mesa 07', estado: 'abierta', capacidad: 4 },
+    { id: '08', nombre: 'Mesa 08', estado: 'cerrada', capacidad: 4 },
+  ],
+  meseros: [
+    { id: 1001, nombre: 'Mesero Piloto A', activo: true },
+    { id: 1002, nombre: 'Mesero Piloto B', activo: true },
+    { id: 1003, nombre: 'Mesero Piloto C', activo: true },
   ],
   productos: [
     { id: 1, nombre: 'Silpancho', descripcion: 'Carne apanada, arroz, papa, huevo y salsa criolla.', categoria: 'Platos principales', precio: 35, disponible: true, imagenUrl: '', tiempoEstimado: 15 },

@@ -2,6 +2,7 @@ import { ConcurrencyError } from '../../domain/errors.js';
 import {
   CAMPO_HORA_ESTADO, ESTADOS_COLA_COCINA, ESTADOS_DETALLE, calcularEstadoPedido,
 } from '../../domain/estados.js';
+import { CAPACIDAD_POR_DEFECTO, ESTADOS_SESION, ORIGEN_ASIGNACION } from '../../domain/sesiones.js';
 import { DATOS_INICIALES } from './datos-iniciales.js';
 
 /**
@@ -21,6 +22,39 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
   let siguienteComensal = 1;
   let siguientePedido = 1;
   let siguienteDetalle = 1;
+  const meseros = new Map((datos.meseros ?? []).map((mesero) => [mesero.id, { ...mesero }]));
+  const sesiones = new Map();
+  const asignaciones = [];
+  let siguienteSesion = 1;
+  let siguienteAsignacion = 1;
+
+  const asignacionActiva = (sesionId) => asignaciones.find((a) => a.sesionId === sesionId && a.estado === 'activa');
+  const mesasActivasDe = (meseroId) => asignaciones.filter((a) => a.meseroId === meseroId && a.estado === 'activa').length;
+  const personasEn = (sesionId) => [...comensales.values()].filter((c) => c.sesionId === sesionId).length;
+
+  /** Vista pública de una sesión, con su mesero activo y cuántas personas tiene. */
+  const aSesion = (sesion) => {
+    const activa = asignacionActiva(sesion.id);
+    const mesero = activa ? meseros.get(activa.meseroId) : null;
+    return {
+      ...structuredClone(sesion),
+      personas: personasEn(sesion.id),
+      mesero: mesero ? { id: mesero.id, nombre: mesero.nombre } : null,
+      asignadaEn: activa?.asignadaEn ?? null,
+    };
+  };
+
+  /** Cierra la asignación activa (si hay) y abre otra; en memoria no hay await en medio: es atómico. */
+  const abrirAsignacion = (sesion, { meseroId, origen, motivo = null }) => {
+    const fecha = ahora();
+    const anterior = asignacionActiva(sesion.id);
+    if (anterior) Object.assign(anterior, { estado: 'finalizada', finalizadaEn: fecha });
+    asignaciones.push({
+      id: siguienteAsignacion++, sesionId: sesion.id, meseroId, origen, motivo,
+      estado: 'activa', asignadaEn: fecha, finalizadaEn: null,
+    });
+    sesion.estado = ESTADOS_SESION.EN_SERVICIO;
+  };
 
   /** Detalle nuevo: recibe su id estable y empieza pendiente (ya visible para cocina). */
   const nuevoDetalle = (detalle, fecha) => ({
@@ -65,10 +99,10 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
   });
 
   const repositorioPedidos = {
-    async crear({ mesaId, comensalId, estado, detalles, total, claveIdempotencia = null }) {
+    async crear({ mesaId, comensalId, sesionId = null, estado, detalles, total, claveIdempotencia = null }) {
       const fecha = ahora();
       const pedido = {
-        id: siguientePedido++, mesaId, comensalId, estado, fecha, actualizadoEn: fecha, version: 1,
+        id: siguientePedido++, mesaId, comensalId, sesionId, estado, fecha, actualizadoEn: fecha, version: 1,
         detalles: detalles.map((detalle) => nuevoDetalle(detalle, fecha)), total,
       };
       pedidos.set(pedido.id, pedido);
@@ -83,9 +117,10 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
       const id = clavesIdempotencia.get(clave);
       return id ? repositorioPedidos.buscarPorId(id) : null;
     },
-    async listar({ mesaId, estado } = {}) {
+    async listar({ mesaId, estado, sesionId } = {}) {
       return [...pedidos.values()]
-        .filter((pedido) => (!mesaId || pedido.mesaId === mesaId) && (!estado || pedido.estado === estado))
+        .filter((pedido) => (!mesaId || pedido.mesaId === mesaId) && (!estado || pedido.estado === estado)
+          && (!sesionId || pedido.sesionId === sesionId))
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)
         .map((pedido) => copia(conNombreComensal(pedido)));
     },
@@ -169,8 +204,11 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
       },
     },
     comensales: {
-      async crear({ mesaId, nombre }) {
-        const comensal = { id: siguienteComensal++, mesaId, nombre, creadoEn: ahora() };
+      async crear({ mesaId, nombre, sesionId = null }) {
+        const comensal = {
+          id: siguienteComensal++, mesaId, nombre, sesionId,
+          modalidadPago: 'sin_definir', pagoDemoEstado: 'pendiente', creadoEn: ahora(),
+        };
         comensales.set(comensal.id, comensal);
         return copia(comensal);
       },
@@ -179,6 +217,78 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
       },
     },
     pedidos: repositorioPedidos,
+    meseros: {
+      async listar() {
+        return [...meseros.values()].sort((a, b) => a.id - b.id)
+          .map((mesero) => ({ ...mesero, mesasActivas: mesasActivasDe(mesero.id) }));
+      },
+      async buscarPorId(id) {
+        const mesero = meseros.get(Number(id));
+        return mesero ? { ...mesero, mesasActivas: mesasActivasDe(mesero.id) } : null;
+      },
+    },
+    sesiones: {
+      /** Devuelve la sesión abierta de la mesa o la crea (nunca dos abiertas para la misma mesa). */
+      async obtenerOCrearAbierta(mesaId) {
+        const abierta = [...sesiones.values()].find((s) => s.mesaId === mesaId && s.estado !== ESTADOS_SESION.CERRADA);
+        if (abierta) return aSesion(abierta);
+        const sesion = {
+          id: siguienteSesion++, mesaId, capacidad: mesas.get(mesaId)?.capacidad ?? CAPACIDAD_POR_DEFECTO,
+          estado: ESTADOS_SESION.FORMANDO, creadaEn: ahora(), confirmadaCompletaEn: null, cerradaEn: null,
+        };
+        sesiones.set(sesion.id, sesion);
+        return aSesion(sesion);
+      },
+      async buscarPorId(id) {
+        const sesion = sesiones.get(Number(id));
+        return sesion ? aSesion(sesion) : null;
+      },
+      async listarAbiertas() {
+        return [...sesiones.values()].filter((s) => s.estado !== ESTADOS_SESION.CERRADA).map(aSesion);
+      },
+      /** formando → completa. Si ya estaba completa o en servicio, no cambia nada. */
+      async marcarCompleta(id) {
+        const sesion = sesiones.get(Number(id));
+        if (!sesion) return null;
+        if (sesion.estado === ESTADOS_SESION.FORMANDO) {
+          Object.assign(sesion, { estado: ESTADOS_SESION.COMPLETA, confirmadaCompletaEn: ahora() });
+        }
+        return aSesion(sesion);
+      },
+      /**
+       * Asigna un mesero solo si la sesión todavía no tiene uno activo. La elección y el registro
+       * ocurren juntos, así dos solicitudes simultáneas no pueden asignar dos meseros (R4).
+       */
+      async asignarAutomaticamente(id, elegir) {
+        const sesion = sesiones.get(Number(id));
+        if (!sesion) return null;
+        if (sesion.estado !== ESTADOS_SESION.CERRADA && !asignacionActiva(sesion.id)) {
+          const lista = [...meseros.values()].map((m) => ({ ...m, mesasActivas: mesasActivasDe(m.id) }));
+          const meseroId = elegir(lista);
+          if (meseroId !== null) abrirAsignacion(sesion, { meseroId, origen: ORIGEN_ASIGNACION.AUTOMATICA });
+        }
+        return aSesion(sesion);
+      },
+      async reasignar(id, { meseroId, motivo }) {
+        const sesion = sesiones.get(Number(id));
+        if (!sesion) return null;
+        abrirAsignacion(sesion, { meseroId, origen: ORIGEN_ASIGNACION.MANUAL, motivo });
+        return aSesion(sesion);
+      },
+      async historial(id) {
+        return asignaciones.filter((a) => a.sesionId === Number(id))
+          .map((a) => ({ ...a, meseroNombre: meseros.get(a.meseroId)?.nombre ?? '' }));
+      },
+      async cerrar(id) {
+        const sesion = sesiones.get(Number(id));
+        if (!sesion) return null;
+        const fecha = ahora();
+        const activa = asignacionActiva(sesion.id);
+        if (activa) Object.assign(activa, { estado: 'finalizada', finalizadaEn: fecha });
+        Object.assign(sesion, { estado: ESTADOS_SESION.CERRADA, cerradaEn: fecha });
+        return aSesion(sesion);
+      },
+    },
     async cerrar() {},
   };
 }

@@ -6,6 +6,7 @@ import { MesaService } from './services/mesa.service.js';
 import { PagoService } from './services/pago.service.js';
 import { PedidoService } from './services/pedido.service.js';
 import { ProductoService } from './services/producto.service.js';
+import { SesionService } from './services/sesion.service.js';
 
 /**
  * Raíz de composición (inyección de dependencias): el único lugar que decide qué implementación
@@ -16,14 +17,15 @@ export async function buildContainer(config, { repositorios } = {}) {
 
   const mesaService = new MesaService(repos);
   const productoService = new ProductoService(repos);
-  const comensalService = new ComensalService(repos, { mesaService });
-  const pedidoService = new PedidoService(repos, { mesaService, comensalService, productoService });
+  const sesionService = new SesionService(repos, { mesaService });
+  const comensalService = new ComensalService(repos, { mesaService, sesionService });
+  const pedidoService = new PedidoService(repos, { mesaService, comensalService, productoService, sesionService });
   const pagoService = new PagoService(repos, { pedidoService });
   const cocinaService = new CocinaService(repos);
 
   return {
     fuenteDatos: repos.fuente ?? config.dataSource,
-    services: Object.freeze({ mesaService, productoService, comensalService, pedidoService, pagoService, cocinaService }),
+    services: Object.freeze({ mesaService, productoService, comensalService, pedidoService, pagoService, cocinaService, sesionService }),
     verificarSalud: () => repos.verificarSalud(),
     cerrar: () => repos.cerrar(),
   };

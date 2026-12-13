@@ -40,7 +40,7 @@ describe('Mesas', () => {
   it('GET /api/mesas/01 devuelve una mesa abierta', async () => {
     const { status, body } = await api('GET', '/api/mesas/01');
     assert.equal(status, 200);
-    assert.deepEqual(body, { id: '01', nombre: 'Mesa 01', estado: 'abierta' });
+    assert.deepEqual(body, { id: '01', nombre: 'Mesa 01', estado: 'abierta', capacidad: 4 });
   });
   it('una mesa inexistente responde 404', async () => {
     const { status, body } = await api('GET', '/api/mesas/99');

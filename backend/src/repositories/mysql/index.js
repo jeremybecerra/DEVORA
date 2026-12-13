@@ -236,6 +236,13 @@ export async function crearRepositoriosMysql(dbConfig) {
       },
     },
     pedidos,
+    // Sesiones y meseros: requieren la migración 002. Sin ella el comensal se registra sin sesión.
+    meseros: { listar: sinMigracion, buscarPorId: sinMigracion },
+    sesiones: {
+      async obtenerOCrearAbierta() { return null; },
+      buscarPorId: sinMigracion, listarAbiertas: sinMigracion, marcarCompleta: sinMigracion,
+      asignarAutomaticamente: sinMigracion, reasignar: sinMigracion, historial: sinMigracion, cerrar: sinMigracion,
+    },
     async cerrar() {
       await pool.end();
     },
@@ -243,5 +250,9 @@ export async function crearRepositoriosMysql(dbConfig) {
 }
 
 function sinMigracion002() {
-  return new NotImplementedError('La cola de cocina con MySQL estará disponible al aplicar la migración 002. Usa DATA_SOURCE=memory para probarla.');
+  return new NotImplementedError('Esta función (cocina, sesiones y meseros) estará disponible con MySQL al aplicar la migración 002. Usa DATA_SOURCE=memory para probarla.');
+}
+
+async function sinMigracion() {
+  throw sinMigracion002();
 }

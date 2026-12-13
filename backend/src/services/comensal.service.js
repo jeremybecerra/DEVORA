@@ -7,9 +7,10 @@ export class ComensalService {
    * @param {{ comensales: import('../repositories/contrato.js').ComensalRepository }} repos
    * @param {{ mesaService: import('./mesa.service.js').MesaService }} servicios
    */
-  constructor({ comensales }, { mesaService }) {
+  constructor({ comensales }, { mesaService, sesionService }) {
     this.comensales = comensales;
     this.mesaService = mesaService;
+    this.sesionService = sesionService;
   }
 
   /** Registra al comensal en una mesa abierta. Solo se guarda su nombre (privacidad, RNF-04). */
@@ -18,7 +19,12 @@ export class ComensalService {
     const mesaId = parseMesaId(datos.mesaId);
     const nombre = parseNombre(datos.nombre);
     await this.mesaService.obtenerAbierta(mesaId);
-    return this.comensales.crear({ mesaId, nombre });
+    // Segundo parcial: el comensal entra a la sesión abierta de la mesa (o la abre) y, si con él
+    // la mesa llega a su capacidad, se completa y se asigna mesero en la misma operación (R3, R4).
+    const sesion = await this.sesionService?.abrirParaComensal(mesaId);
+    const comensal = await this.comensales.crear({ mesaId, nombre, sesionId: sesion?.id ?? null });
+    if (sesion) await this.sesionService.revisarCapacidad(sesion.id);
+    return comensal;
   }
 
   async obtener(id) {

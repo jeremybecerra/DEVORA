@@ -179,6 +179,33 @@ Detalles en `pendiente`, `en_preparacion` o `listo`, del más antiguo al más nu
 Responde la línea actualizada. Solo `pendiente → en_preparacion → listo`; otro paso → `409 TRANSICION_INVALIDA`; otro valor → `400`. Repetir el estado actual responde `200` sin cambios (idempotente).
 Con `DATA_SOURCE=mysql` responde `501` hasta aplicar la migración 002.
 
+## Sesiones de mesa y meseros (segundo parcial)
+
+Una **sesión** es la visita de un grupo a una mesa. `POST /api/comensales` la abre con el primer comensal (o lo suma a la sesión abierta) y ahora responde además `sesionId`, `modalidadPago` y `pagoDemoEstado`. Las mesas traen `capacidad` (4 por defecto).
+
+- Al registrarse el comensal N° `capacidad`, la sesión pasa de `formando` a `completa` y se asigna el mesero activo con menos mesas (empate → menor id); con mesero queda `en_servicio`.
+- Si no hay meseros activos, queda `completa` y sin mesero; el admin lo asigna a mano.
+- Un comensal de una sesión cerrada no puede pedir: `409 SESION_CERRADA`.
+
+Formato de una sesión:
+```json
+{ "id": 1, "mesaId": "05", "capacidad": 4, "estado": "en_servicio", "personas": 4,
+  "creadaEn": "...", "confirmadaCompletaEn": "...", "cerradaEn": null,
+  "mesero": { "id": 1001, "nombre": "Mesero Piloto A" }, "asignadaEn": "..." }
+```
+
+| Ruta | Qué hace | Errores |
+|---|---|---|
+| `GET /api/admin/mesas` | Ocupación: `[{ mesaId, nombre, estadoMesa, capacidad, sesion: {id, estado, personas, creadaEn} \| null, mesero \| null, pedidosActivos }]` | |
+| `GET /api/admin/meseros` | `[{ id, nombre, activo, mesasActivas }]` | |
+| `GET /api/sesiones/:id` | Una sesión | `404` |
+| `PATCH /api/sesiones/:id/completar` | Confirmación manual de mesa completa; asigna mesero. Repetirla no reasigna | `404`, `409 SESION_CERRADA` |
+| `PATCH /api/sesiones/:id/mesero` | Reasignar: `{ "meseroId": 1002, "motivo": "..." }` (motivo opcional, máx. 120). La asignación anterior queda `finalizada` | `400`, `404`, `409 SIN_MESERO_DISPONIBLE`, `409 SESION_CERRADA` |
+| `GET /api/sesiones/:id/asignaciones` | Historial: `[{ id, meseroId, meseroNombre, origen: automatica\|manual, motivo, estado: activa\|finalizada, asignadaEn, finalizadaEn }]` | `404` |
+| `PATCH /api/sesiones/:id/cerrar` | Cierra la sesión y libera al mesero | `409 PEDIDOS_PENDIENTES` si hay platos sin entregar ni cancelar |
+
+Todavía sin login: los permisos por rol llegan en el siguiente paso. Con `DATA_SOURCE=mysql` estas rutas responden `501` hasta la migración 002 (el comensal se sigue registrando, sin sesión).
+
 ## Fuera del alcance del primer incremento
 
 Responden `501 NO_DISPONIBLE` con un mensaje para el usuario (antes comprueban que el pedido o la mesa existan; si no, `404`):

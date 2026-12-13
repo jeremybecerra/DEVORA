@@ -52,6 +52,11 @@
  * @property {(detalleId: number, estado: string, estadoEsperado: string) => Promise<LineaCocina|null>} actualizarEstadoDetalle
  *   Cambia el estado solo si el detalle sigue en estadoEsperado (si no, ConcurrencyError) y recalcula el pedido.
  *
+ * Segundo parcial (sesiones de mesa y meseros). obtenerOCrearAbierta puede devolver null si la
+ * fuente de datos todavía no tiene sesiones (MySQL antes de la migración 002): el comensal se
+ * registra igual, sin sesión. asignarAutomaticamente(id, elegir) debe elegir y registrar al mesero
+ * de forma atómica y solo si la sesión no tiene uno activo (en MySQL: transacción + FOR UPDATE).
+ *
  * @typedef {Object} Repositorios
  * @property {MesaRepository} mesas
  * @property {ProductoRepository} productos
@@ -67,6 +72,9 @@ export const METODOS_REQUERIDOS = Object.freeze({
   comensales: ['crear', 'buscarPorId'],
   pedidos: ['crear', 'buscarPorId', 'buscarPorClaveIdempotencia', 'listar', 'actualizarDetalles', 'actualizarEstado',
     'listarDetallesCocina', 'buscarDetalle', 'actualizarEstadoDetalle'],
+  meseros: ['listar', 'buscarPorId'],
+  sesiones: ['obtenerOCrearAbierta', 'buscarPorId', 'listarAbiertas', 'marcarCompleta', 'asignarAutomaticamente',
+    'reasignar', 'historial', 'cerrar'],
 });
 
 /** Verifica al arrancar que una implementación cumple el contrato; evita errores a mitad de una solicitud. */

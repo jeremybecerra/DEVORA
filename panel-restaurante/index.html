@@ -1,14 +1,14 @@
-﻿
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport"
-          content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
     <title>DEVORA - Panel Restaurante</title>
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
     <h1>DEVORA</h1>
@@ -18,15 +18,28 @@
 
     <h3>Pedidos registrados</h3>
 
+
     <label for="filtroMesa">Seleccionar mesa:</label>
 
     <select id="filtroMesa">
         <option value="todas">Todas las mesas</option>
     </select>
 
+    <label for="filtroEstado">Estado:</label>
+
+    <select id="filtroEstado">
+        <option value="todos">Todos los estados</option>
+        <option value="recibido">Recibido</option>
+        <option value="en_preparacion">En preparación</option>
+        <option value="listo">Listo</option>
+        <option value="entregado">Entregado</option>
+        <option value="cancelado">Cancelado</option>
+    </select>
+
     <button id="actualizar" type="button">
         Actualizar pedidos
     </button>
+
 
     <p id="estadoMesas" role="status"></p>
     <p id="mensaje" role="status" aria-live="polite"></p>
@@ -38,6 +51,7 @@
                 <th>Comensal</th>
                 <th>Productos</th>
                 <th>Total</th>
+                <th>Estado</th>
             </tr>
         </thead>
 
@@ -51,4 +65,5 @@
     </script>
 
 </body>
+
 </html>

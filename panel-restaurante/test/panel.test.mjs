@@ -31,6 +31,7 @@ async function preparar(respuestas) {
     const nombres = [
         "pedidos",
         "filtroMesa",
+        "filtroEstado",
         "mensaje",
         "estadoMesas",
         "actualizar"
@@ -41,6 +42,7 @@ async function preparar(respuestas) {
     );
 
     ids.filtroMesa.value = "todas";
+    ids.filtroEstado.value = "todos";
 
     const peticiones = [];
 
@@ -96,7 +98,8 @@ const pedido = {
     detalles: [
         { nombre: "Silpancho", cantidad: 2 }
     ],
-    total: 70
+    total: 70,
+    estado: "recibido"
 };
 
 // PRUEBA 1: obtener mesas
@@ -126,7 +129,8 @@ test("muestra productos y total correctamente", async () => {
         "05",
         "Jeremy",
         "Silpancho x2",
-        "Bs 70"
+        "Bs 70",
+        "Recibido"
     ]);
 });
 
@@ -173,3 +177,71 @@ test("muestra un mensaje cuando falla la API", async () => {
         "No se pudieron cargar los pedidos."
     );
 });
+
+
+// PRUEBA 6: filtrar por estado
+test("filtra los pedidos por estado listo", async () => {
+    const pedidoListo = { ...pedido, estado: "listo" };
+
+    const h = await preparar({
+        "/api/mesas": mesas,
+        "/api/pedidos": {
+            datos: [pedido, pedidoListo]
+        },
+        "/api/pedidos?estado=listo": {
+            datos: [pedidoListo]
+        }
+    });
+
+    h.ids.filtroEstado.value = "listo";
+
+    await h.ids.filtroEstado.eventos.change();
+
+    assert.equal(
+        h.peticiones.at(-1),
+        "/api/pedidos?estado=listo"
+    );
+
+    assert.equal(h.ids.pedidos.children.length, 1);
+
+    assert.equal(
+        h.ids.pedidos.children[0].children[4].textContent,
+        "Listo"
+    );
+});
+
+
+
+// PRUEBA 7: combinar mesa y estado
+test("combina el filtro de mesa y estado", async () => {
+    const h = await preparar({
+        "/api/mesas": mesas,
+        "/api/pedidos": { datos: [] },
+        "/api/pedidos?mesaId=05&estado=recibido": {
+            datos: [pedido]
+        }
+    });
+
+    h.ids.filtroMesa.value = "05";
+    h.ids.filtroEstado.value = "recibido";
+
+    await h.ids.filtroEstado.eventos.change();
+
+    assert.equal(
+        h.peticiones.at(-1),
+        "/api/pedidos?mesaId=05&estado=recibido"
+    );
+
+    assert.equal(h.ids.pedidos.children.length, 1);
+
+    assert.equal(
+        h.ids.pedidos.children[0].children[0].textContent,
+        "05"
+    );
+
+    assert.equal(
+        h.ids.pedidos.children[0].children[4].textContent,
+        "Recibido"
+    );
+});
+

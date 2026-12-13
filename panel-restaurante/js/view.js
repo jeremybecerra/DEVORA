@@ -2,6 +2,7 @@
 export function crearVista(documento) {
     const tabla = documento.getElementById("pedidos");
     const filtro = documento.getElementById("filtroMesa");
+    const filtroEstado = documento.getElementById("filtroEstado");
     const mensaje = documento.getElementById("mensaje");
     const estadoMesas = documento.getElementById("estadoMesas");
     const botonActualizar = documento.getElementById("actualizar");
@@ -30,6 +31,24 @@ export function crearVista(documento) {
         estadoMesas.textContent = "";
     }
 
+    // Convertir el estado técnico en un texto legible.
+    function nombreEstado(estado) {
+        switch (estado) {
+            case "recibido":
+                return "Recibido";
+            case "en_preparacion":
+                return "En preparación";
+            case "listo":
+                return "Listo";
+            case "entregado":
+                return "Entregado";
+            case "cancelado":
+                return "Cancelado";
+            default:
+                return "Estado desconocido";
+        }
+    }
+
     function mostrarPedidos(pedidos) {
         tabla.replaceChildren();
 
@@ -51,6 +70,9 @@ export function crearVista(documento) {
             agregarCelda(fila, pedido.comensalNombre);
             agregarCelda(fila, productos);
             agregarCelda(fila, `Bs ${pedido.total}`);
+
+            // Mostrar el estado del pedido.
+            agregarCelda(fila, nombreEstado(pedido.estado));
 
             tabla.appendChild(fila);
         });
@@ -75,8 +97,14 @@ export function crearVista(documento) {
         return filtro.value;
     }
 
+    // Obtener el estado seleccionado por el usuario.
+    function obtenerEstadoSeleccionado() {
+        return filtroEstado.value;
+    }
+
     function registrarEventos(actualizar) {
         filtro.addEventListener("change", actualizar);
+        filtroEstado.addEventListener("change", actualizar);
         botonActualizar.addEventListener("click", actualizar);
     }
 
@@ -87,6 +115,7 @@ export function crearVista(documento) {
         mostrarErrorMesas,
         mostrarErrorPedidos,
         obtenerMesaSeleccionada,
+        obtenerEstadoSeleccionado,
         registrarEventos
     };
 }

@@ -25,8 +25,10 @@ export async function iniciarPanel({
         vista.mostrarCarga();
 
         try {
+            // Consultar los pedidos según los filtros seleccionados.
             const pedidos = await api.obtenerPedidos(
-                vista.obtenerMesaSeleccionada()
+                vista.obtenerMesaSeleccionada(),
+                vista.obtenerEstadoSeleccionado()
             );
 
             vista.mostrarPedidos(pedidos);

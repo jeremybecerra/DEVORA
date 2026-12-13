@@ -2,6 +2,7 @@
 import { API_BASE } from "./config.js";
 
 export function crearApi(fetcher = (...args) => globalThis.fetch(...args)) {
+
     async function obtenerLista(url, mensajeFormato) {
         const respuesta = await fetcher(url);
 
@@ -25,11 +26,24 @@ export function crearApi(fetcher = (...args) => globalThis.fetch(...args)) {
         );
     }
 
-    function obtenerPedidos(mesaId = "todas") {
+    function obtenerPedidos(mesaId = "todas", estado = "todos") {
         let url = `${API_BASE}/pedidos`;
 
+        const filtros = new URLSearchParams();
+
+        // Agregar el filtro de mesa si corresponde.
         if (mesaId !== "todas") {
-            url += `?mesaId=${encodeURIComponent(mesaId)}`;
+            filtros.set("mesaId", mesaId);
+        }
+
+        // Agregar el filtro de estado si corresponde.
+        if (estado !== "todos") {
+            filtros.set("estado", estado);
+        }
+
+        // Agregar los filtros a la URL.
+        if (filtros.toString() !== "") {
+            url += `?${filtros.toString()}`;
         }
 
         return obtenerLista(

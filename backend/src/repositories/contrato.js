@@ -69,12 +69,12 @@
 export const METODOS_REQUERIDOS = Object.freeze({
   mesas: ['listar', 'buscarPorId'],
   productos: ['listar', 'buscarPorIds'],
-  comensales: ['crear', 'buscarPorId'],
+  comensales: ['crear', 'buscarPorId', 'listarPorSesion', 'actualizarPago'],
   pedidos: ['crear', 'buscarPorId', 'buscarPorClaveIdempotencia', 'listar', 'actualizarDetalles', 'actualizarEstado',
     'listarDetallesCocina', 'buscarDetalle', 'actualizarEstadoDetalle'],
   meseros: ['listar', 'buscarPorId'],
   usuarios: ['buscarPorUsuario'],
-  sesiones: ['obtenerOCrearAbierta', 'buscarPorId', 'listarAbiertas', 'marcarCompleta', 'asignarAutomaticamente',
+  sesiones: ['obtenerOCrearAbierta', 'buscarPorId', 'listarAbiertas', 'listarDeMesero', 'marcarCompleta', 'asignarAutomaticamente',
     'reasignar', 'historial', 'cerrar'],
 });
 

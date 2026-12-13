@@ -232,6 +232,45 @@ const respuesta = await fetch('/api/pedidos?mesaId=05');
 const pedidos = await respuesta.json();
 ```
 
+## Vista del mesero (segundo parcial)
+
+Requieren **siempre** token de mesero (también con `AUTH_REQUERIDA=false`): sin token `401`, otro rol `403`. Solo ve las mesas con asignación activa a él; tras una reasignación deja de verlas.
+
+### `GET /api/meseros/me/mesas`
+```json
+[{ "sesionId": 1, "mesaId": "05", "mesaNombre": "Mesa 05", "estado": "en_servicio", "capacidad": 4, "personas": 4,
+   "asignadaEn": "...", "platosListos": 1,
+   "comensales": [{ "comensalId": 1, "nombre": "Pame", "total": 82, "modalidadPago": "efectivo", "pagoDemoEstado": "pendiente" }],
+   "totalMesa": 117 }]
+```
+Los totales no cuentan líneas canceladas.
+
+### `GET /api/meseros/me/platos-listos`
+Platos `listo` o `recogido` de sus mesas, del que espera hace más tiempo al más nuevo:
+`[{ detalleId, pedidoId, mesaId, sesionId, comensalId, comensalNombre, productoId, nombre, cantidad, estado, listoEn }]`
+
+### `PATCH /api/meseros/detalles/:id/entrega`
+`{ "estado": "recogido" }` o `{ "estado": "entregado" }`. Pasos: `listo → recogido → entregado` o `listo → entregado` (guarda ambas horas). Responde la línea actualizada. Idempotente. Mesa ajena → `403`; plato aún no listo o retroceso → `409 TRANSICION_INVALIDA`; otro valor → `400`.
+
+### `PATCH /api/meseros/comensales/:id/pago-demo`
+`{ "estado": "registrado_demo" }` → `{ comensalId, modalidadPago, pagoDemoEstado, pagoDemoEn, "simulado": true }`. **No mueve dinero.** Comensal de mesa ajena → `403`.
+
+## Cuenta del comensal (segundo parcial)
+
+### `GET /api/comensales/:id/cuenta`
+La ven el propio comensal, el mesero de su mesa y el admin (otros → `403`).
+```json
+{ "comensalId": 1, "nombre": "Pame", "mesaId": "05", "sesionId": 1, "modalidadPago": "efectivo", "pagoDemoEstado": "pendiente",
+  "pedidos": [{ "id": 1, "estado": "en_preparacion", "fecha": "...", "total": 82,
+    "detalles": [{ "detalleId": 1, "productoId": 1, "nombre": "Silpancho", "cantidad": 2, "precio": 35, "subtotal": 70, "estado": "pendiente" }] }],
+  "total": 82 }
+```
+
+### `PATCH /api/comensales/:id/modalidad-pago`
+`{ "modalidadPago": "efectivo" }` (`sin_definir`, `efectivo`, `qr_simulado`) → `{ comensalId, modalidadPago, "simulado": true }`. Solo el propio comensal (o admin). Después de que el mesero registró el pago simulado → `409 PAGO_REGISTRADO`.
+
+Con `DATA_SOURCE=mysql` estas rutas responden `501` hasta la migración 002.
+
 ## Login y permisos (segundo parcial)
 
 Token en `Authorization: Bearer <token>` (firmado por el servidor, vence en `AUTH_TOKEN_HORAS`, 12 h por defecto).
@@ -240,7 +279,7 @@ Token en `Authorization: Bearer <token>` (firmado por el servidor, vence en `AUT
 |---|---|---|
 | comensal | `POST /api/comensales` ahora devuelve `token` | Menú, registro, sus pedidos (`POST /api/pedidos`, `GET /api/pedidos/:id`, `POST /api/pedidos/:id/items`, `GET /api/comensales/:id`) |
 | cocina | login | `/api/cocina/*` |
-| mesero | login (trae `meseroId`) | rutas `/api/meseros/me/*` (próximo paso) |
+| mesero | login (trae `meseroId`) | `/api/meseros/*` (siempre con token: el mesero se identifica por él) y la cuenta de los comensales de sus mesas |
 | admin | login | todo: `/api/admin/*`, `/api/sesiones/*`, `/api/cocina/*`, `GET /api/pedidos`, `GET /api/mesas/:id/pedidos`, `PATCH /api/pedidos/:id/estado` |
 
 ### `POST /api/auth/login`

@@ -119,10 +119,10 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
       const id = clavesIdempotencia.get(clave);
       return id ? repositorioPedidos.buscarPorId(id) : null;
     },
-    async listar({ mesaId, estado, sesionId } = {}) {
+    async listar({ mesaId, estado, sesionId, comensalId } = {}) {
       return [...pedidos.values()]
         .filter((pedido) => (!mesaId || pedido.mesaId === mesaId) && (!estado || pedido.estado === estado)
-          && (!sesionId || pedido.sesionId === sesionId))
+          && (!sesionId || pedido.sesionId === sesionId) && (!comensalId || pedido.comensalId === comensalId))
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || b.id - a.id)
         .map((pedido) => copia(conNombreComensal(pedido)));
     },
@@ -217,6 +217,20 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
       async buscarPorId(id) {
         return copia(comensales.get(Number(id)));
       },
+      async listarPorSesion(sesionId) {
+        return [...comensales.values()].filter((c) => c.sesionId === Number(sesionId)).sort((a, b) => a.id - b.id).map(copia);
+      },
+      /** Modalidad de pago declarada y registro del pago simulado (nunca un cobro real). */
+      async actualizarPago(id, { modalidadPago, pagoDemoEstado }) {
+        const comensal = comensales.get(Number(id));
+        if (!comensal) return null;
+        if (modalidadPago !== undefined) comensal.modalidadPago = modalidadPago;
+        if (pagoDemoEstado !== undefined) {
+          comensal.pagoDemoEstado = pagoDemoEstado;
+          comensal.pagoDemoEn = pagoDemoEstado === 'registrado_demo' ? ahora() : null;
+        }
+        return copia(comensal);
+      },
     },
     pedidos: repositorioPedidos,
     usuarios: {
@@ -259,6 +273,12 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
       async buscarPorId(id) {
         const sesion = sesiones.get(Number(id));
         return sesion ? aSesion(sesion) : null;
+      },
+      /** Sesiones abiertas con asignación activa de este mesero. */
+      async listarDeMesero(meseroId) {
+        return [...sesiones.values()]
+          .filter((s) => s.estado !== ESTADOS_SESION.CERRADA && asignacionActiva(s.id)?.meseroId === Number(meseroId))
+          .map(aSesion);
       },
       async listarAbiertas() {
         return [...sesiones.values()].filter((s) => s.estado !== ESTADOS_SESION.CERRADA).map(aSesion);

@@ -1,6 +1,7 @@
 import { Router } from 'express';
 import { autenticar, requerirRol } from '../middlewares/auth.js';
 import { crearAuthRouter } from './auth.routes.js';
+import { crearMeserosRouter } from './meseros.routes.js';
 import { crearCocinaRouter } from './cocina.routes.js';
 import { crearComensalesRouter } from './comensales.routes.js';
 import { crearMesasRouter } from './mesas.routes.js';
@@ -20,6 +21,9 @@ const RUTAS = [
   'POST /api/pedidos/:id/items', 'PATCH /api/pedidos/:id/estado',
   'GET /api/cocina/cola', 'PATCH /api/cocina/detalles/:id/estado',
   'GET /api/admin/mesas', 'GET /api/admin/meseros',
+  'GET /api/comensales/:id/cuenta', 'PATCH /api/comensales/:id/modalidad-pago',
+  'GET /api/meseros/me/mesas', 'GET /api/meseros/me/platos-listos',
+  'PATCH /api/meseros/detalles/:id/entrega', 'PATCH /api/meseros/comensales/:id/pago-demo',
   'GET /api/sesiones/:id', 'PATCH /api/sesiones/:id/completar', 'PATCH /api/sesiones/:id/mesero',
   'GET /api/sesiones/:id/asignaciones', 'PATCH /api/sesiones/:id/cerrar',
 ];
@@ -42,11 +46,12 @@ export function crearApiRouter(services, { fuenteDatos, verificarSalud, logger }
 
   router.use('/mesas', crearMesasRouter(services, { soloAdmin: solo('admin') }));
   router.use('/productos', crearProductosRouter(services));
-  router.use('/comensales', crearComensalesRouter(services));
+  router.use('/comensales', crearComensalesRouter(services, { solo }));
   router.use(crearPagosRouter(services));
   router.use('/pedidos', crearPedidosRouter(services, { soloAdmin: solo('admin') }));
   router.use('/cocina', solo('cocina', 'admin'), crearCocinaRouter(services));
   router.use('/admin', solo('admin'), crearAdminRouter(services));
   router.use('/sesiones', solo('admin'), crearSesionesRouter(services));
+  router.use('/meseros', solo('mesero'), crearMeserosRouter(services));
   return router;
 }

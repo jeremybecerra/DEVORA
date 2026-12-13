@@ -223,6 +223,8 @@ export async function crearRepositoriosMysql(dbConfig) {
       },
     },
     comensales: {
+      listarPorSesion: sinMigracion,
+      actualizarPago: sinMigracion,
       async crear({ mesaId, nombre }) {
         const [resultado] = await pool.execute(
           'INSERT INTO comensales (mesa_id, nombre, creado_en) VALUES (?, ?, ?)',
@@ -242,7 +244,7 @@ export async function crearRepositoriosMysql(dbConfig) {
     sesiones: {
       async obtenerOCrearAbierta() { return null; },
       buscarPorId: sinMigracion, listarAbiertas: sinMigracion, marcarCompleta: sinMigracion,
-      asignarAutomaticamente: sinMigracion, reasignar: sinMigracion, historial: sinMigracion, cerrar: sinMigracion,
+      asignarAutomaticamente: sinMigracion, listarDeMesero: sinMigracion, reasignar: sinMigracion, historial: sinMigracion, cerrar: sinMigracion,
     },
     async cerrar() {
       await pool.end();

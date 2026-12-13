@@ -1,0 +1,39 @@
+name: DEVORA - Pruebas automatizadas
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      DATA_SOURCE: memory
+      NODE_ENV: test
+    steps:
+      - name: Obtener codigo
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Configurar Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22.21.0'
+          package-manager-cache: false
+      - name: Instalar backend
+        working-directory: backend
+        run: npm ci
+      - name: Probar backend en memoria
+        working-directory: backend
+        run: npm test
+      - name: Probar comensal
+        working-directory: frontend-comensal
+        run: npm test
+      - name: Probar panel y cocina con cobertura
+        working-directory: panel-restaurante
+        run: npm run test:coverage

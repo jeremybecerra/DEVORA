@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DEVORA | Cocina</title>
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <header>
+        <div><h1>DEVORA <span>Cocina</span></h1><p>Preparación de pedidos</p></div>
+        <button id="actualizar" type="button">Actualizar cola</button>
+    </header>
+    <main>
+        <p id="modo" class="modo">API real · contrato provisional, integración pendiente.</p>
+        <p id="mensaje" role="status" aria-live="polite">Cargando cola...</p>
+        <p class="ayuda">Unidades por estado · actualización cada 5 segundos · más antiguos primero dentro de cada grupo.</p>
+        <div class="columnas">
+            <section><h2>Pendientes <span id="cantidad-pendiente">—</span></h2><div id="pendiente"></div></section>
+            <section><h2>En preparación <span id="cantidad-en_preparacion">—</span></h2><div id="en_preparacion"></div></section>
+            <section><h2>Listos <span id="cantidad-listo">—</span></h2><div id="listo"></div></section>
+        </div>
+    </main>
+    <script type="module">
+        import { iniciarCocina } from "./js/app.js";
+        import { crearApiCocina } from "./js/api.js";
+        import { crearApiDemo } from "./js/demo.js";
+        import { INTERVALO_MS } from "./js/config.js";
+
+        const demo = new URLSearchParams(location.search).get("demo") === "1";
+        if (demo) {
+            document.getElementById("modo").textContent = "MODO DE PRUEBA · Datos simulados, sin API ni MySQL. Se reinicia al recargar.";
+        }
+        const api = demo ? crearApiDemo() : crearApiCocina();
+        iniciarCocina({ api, intervaloMs: INTERVALO_MS });
+    </script>
+</body>
+</html>

@@ -1,69 +1,63 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="es">
-
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
     <title>DEVORA - Panel Restaurante</title>
     <link rel="stylesheet" href="styles.css">
 </head>
-
 <body>
-
-    <h1>DEVORA</h1>
-    <h2>Panel del restaurante</h2>
-
-    <p>Bienvenido al sistema de gestión de pedidos.</p>
-
-    <h3>Pedidos registrados</h3>
-
-
-    <label for="filtroMesa">Seleccionar mesa:</label>
-
-    <select id="filtroMesa">
-        <option value="todas">Todas las mesas</option>
-    </select>
-
-    <label for="filtroEstado">Estado:</label>
-
-    <select id="filtroEstado">
-        <option value="todos">Todos los estados</option>
-        <option value="recibido">Recibido</option>
-        <option value="en_preparacion">En preparación</option>
-        <option value="listo">Listo</option>
-        <option value="entregado">Entregado</option>
-        <option value="cancelado">Cancelado</option>
-    </select>
-
-    <button id="actualizar" type="button">
-        Actualizar pedidos
-    </button>
-
-
-    <p id="estadoMesas" role="status"></p>
-    <p id="mensaje" role="status" aria-live="polite"></p>
-
-    <table border="1">
-        <thead>
-            <tr>
-                <th>Mesa</th>
-                <th>Comensal</th>
-                <th>Productos</th>
-                <th>Total</th>
-                <th>Estado</th>
-            </tr>
-        </thead>
-
-        <tbody id="pedidos">
-        </tbody>
-    </table>
+    <header>
+        <h1>DEVORA</h1>
+        <p>Administración del restaurante</p>
+    </header>
+    <main>
+        <h2>Resumen de pedidos</h2>
+        <p>Indicadores de todos los pedidos devueltos por la API.</p>
+        <section class="indicadores" aria-label="Resumen general">
+            <article><span>Pedidos activos</span><strong id="activos">—</strong></article>
+            <article><span>Mesas con pedidos activos</span><strong id="mesasActivas">—</strong></article>
+            <article><span>En preparación</span><strong id="preparando">—</strong></article>
+            <article><span>Listos</span><strong id="listos">—</strong></article>
+        </section>
+        <section class="panel">
+            <h2>Pedidos registrados</h2>
+            <div class="filtros">
+                <label>Mesa
+                    <select id="filtroMesa"><option value="todas">Todas las mesas</option></select>
+                </label>
+                <label>Estado
+                    <select id="filtroEstado">
+                        <option value="todos">Todos los estados</option>
+                        <option value="recibido">Recibido</option>
+                        <option value="en_preparacion">En preparación</option>
+                        <option value="listo">Listo</option>
+                        <option value="entregado">Entregado</option>
+                        <option value="cancelado">Cancelado</option>
+                    </select>
+                </label>
+                <label>Fecha (Bolivia)
+                    <input type="date" id="filtroFecha">
+                </label>
+                <button id="actualizar" type="button">Actualizar pedidos</button>
+            </div>
+            <p class="ayuda">Actualización automática cada 5 segundos. Fecha vacía: todos los días.</p>
+            <p id="estadoMesas" role="status"></p>
+            <p id="mensaje" role="status" aria-live="polite"></p>
+            <div class="tabla-contenedor">
+                <table>
+                    <thead><tr>
+                        <th>Mesa</th><th>Comensal</th><th>Productos</th><th>Total</th>
+                        <th>Estado</th><th>Fecha y hora</th><th>Pedido</th>
+                    </tr></thead>
+                    <tbody id="pedidos"></tbody>
+                </table>
+            </div>
+        </section>
+    </main>
     <script type="module">
         import { iniciarPanel } from "./js/app.js";
-
-        iniciarPanel();
+        iniciarPanel({ intervaloMs: 5000 });
     </script>
-
 </body>
-
 </html>

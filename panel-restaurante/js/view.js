@@ -1,11 +1,17 @@
+import { mostrarFechaBolivia } from "./fechas.js";
 
 export function crearVista(documento) {
     const tabla = documento.getElementById("pedidos");
     const filtro = documento.getElementById("filtroMesa");
     const filtroEstado = documento.getElementById("filtroEstado");
+    const filtroFecha = documento.getElementById("filtroFecha");
     const mensaje = documento.getElementById("mensaje");
     const estadoMesas = documento.getElementById("estadoMesas");
     const botonActualizar = documento.getElementById("actualizar");
+    const activos = documento.getElementById("activos");
+    const mesasActivas = documento.getElementById("mesasActivas");
+    const preparando = documento.getElementById("preparando");
+    const listos = documento.getElementById("listos");
 
     function agregarCelda(fila, contenido) {
         const celda = documento.createElement("td");
@@ -15,68 +21,75 @@ export function crearVista(documento) {
 
     function mostrarMesas(mesas) {
         filtro.replaceChildren();
-
         const todas = documento.createElement("option");
         todas.value = "todas";
         todas.textContent = "Todas las mesas";
         filtro.appendChild(todas);
 
-        mesas.forEach(function (mesa) {
+        for (const mesa of mesas) {
             const opcion = documento.createElement("option");
             opcion.value = mesa.id;
             opcion.textContent = mesa.nombre;
             filtro.appendChild(opcion);
-        });
-
+        }
         estadoMesas.textContent = "";
     }
 
-    // Convertir el estado técnico en un texto legible.
     function nombreEstado(estado) {
         switch (estado) {
-            case "recibido":
-                return "Recibido";
-            case "en_preparacion":
-                return "En preparación";
-            case "listo":
-                return "Listo";
-            case "entregado":
-                return "Entregado";
-            case "cancelado":
-                return "Cancelado";
-            default:
-                return "Estado desconocido";
+            case "recibido": return "Recibido";
+            case "en_preparacion": return "En preparación";
+            case "listo": return "Listo";
+            case "recogido": return "Recogido";
+            case "entregado": return "Entregado";
+            case "cancelado": return "Cancelado";
+            default: return "Estado desconocido";
         }
+    }
+
+    function mostrarResumen(pedidos) {
+        let cantidadActivos = 0;
+        let cantidadPreparando = 0;
+        let cantidadListos = 0;
+        const mesas = new Set();
+
+        for (const pedido of pedidos) {
+            if (["recibido", "en_preparacion", "listo", "recogido"].includes(pedido.estado)) {
+                cantidadActivos++;
+                mesas.add(pedido.mesaId);
+            }
+            if (pedido.estado === "en_preparacion") cantidadPreparando++;
+            if (pedido.estado === "listo") cantidadListos++;
+        }
+        activos.textContent = String(cantidadActivos);
+        mesasActivas.textContent = String(mesas.size);
+        preparando.textContent = String(cantidadPreparando);
+        listos.textContent = String(cantidadListos);
     }
 
     function mostrarPedidos(pedidos) {
         tabla.replaceChildren();
-
         if (pedidos.length === 0) {
             mensaje.textContent = "No hay pedidos para mostrar.";
             return;
         }
-
-        pedidos.forEach(function (pedido) {
+        for (const pedido of pedidos) {
             const fila = documento.createElement("tr");
-
-            const productos = Array.isArray(pedido.detalles)
-                ? pedido.detalles.map(function (detalle) {
+            let productos = "Sin detalles";
+            if (Array.isArray(pedido.detalles)) {
+                productos = pedido.detalles.map(function (detalle) {
                     return `${detalle.nombre} x${detalle.cantidad}`;
-                }).join(", ")
-                : "Sin detalles";
-
+                }).join(", ");
+            }
             agregarCelda(fila, pedido.mesaId);
             agregarCelda(fila, pedido.comensalNombre);
             agregarCelda(fila, productos);
             agregarCelda(fila, `Bs ${pedido.total}`);
-
-            // Mostrar el estado del pedido.
             agregarCelda(fila, nombreEstado(pedido.estado));
-
+            agregarCelda(fila, mostrarFechaBolivia(pedido.fecha));
+            agregarCelda(fila, `#${pedido.id}`);
             tabla.appendChild(fila);
-        });
-
+        }
         mensaje.textContent = `${pedidos.length} pedido(s) encontrado(s).`;
     }
 
@@ -90,32 +103,28 @@ export function crearVista(documento) {
     }
 
     function mostrarErrorPedidos() {
+        tabla.replaceChildren();
+        activos.textContent = "—";
+        mesasActivas.textContent = "—";
+        preparando.textContent = "—";
+        listos.textContent = "—";
         mensaje.textContent = "No se pudieron cargar los pedidos.";
     }
 
-    function obtenerMesaSeleccionada() {
-        return filtro.value;
-    }
-
-    // Obtener el estado seleccionado por el usuario.
-    function obtenerEstadoSeleccionado() {
-        return filtroEstado.value;
-    }
+    function obtenerMesaSeleccionada() { return filtro.value; }
+    function obtenerEstadoSeleccionado() { return filtroEstado.value; }
+    function obtenerFechaSeleccionada() { return filtroFecha.value; }
 
     function registrarEventos(actualizar) {
         filtro.addEventListener("change", actualizar);
         filtroEstado.addEventListener("change", actualizar);
+        filtroFecha.addEventListener("change", actualizar);
         botonActualizar.addEventListener("click", actualizar);
     }
 
     return {
-        mostrarMesas,
-        mostrarPedidos,
-        mostrarCarga,
-        mostrarErrorMesas,
-        mostrarErrorPedidos,
-        obtenerMesaSeleccionada,
-        obtenerEstadoSeleccionado,
-        registrarEventos
+        mostrarMesas, mostrarResumen, mostrarPedidos, mostrarCarga,
+        mostrarErrorMesas, mostrarErrorPedidos, obtenerMesaSeleccionada,
+        obtenerEstadoSeleccionado, obtenerFechaSeleccionada, registrarEventos
     };
 }

@@ -20,7 +20,7 @@ export function createApp({ config, services, fuenteDatos, verificarSalud = asyn
   app.use('/api', cors({
     origin: todosLosOrigenes ? true : config.corsOrigins,
     methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
-    allowedHeaders: ['Content-Type', 'Accept', 'Idempotency-Key'],
+    allowedHeaders: ['Content-Type', 'Accept', 'Idempotency-Key', 'Authorization'],
     exposedHeaders: ['Location'],
   }));
   app.use('/api', express.json({ limit: '100kb' }));

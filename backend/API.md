@@ -204,7 +204,7 @@ Formato de una sesión:
 | `GET /api/sesiones/:id/asignaciones` | Historial: `[{ id, meseroId, meseroNombre, origen: automatica\|manual, motivo, estado: activa\|finalizada, asignadaEn, finalizadaEn }]` | `404` |
 | `PATCH /api/sesiones/:id/cerrar` | Cierra la sesión y libera al mesero | `409 PEDIDOS_PENDIENTES` si hay platos sin entregar ni cancelar |
 
-Todavía sin login: los permisos por rol llegan en el siguiente paso. Con `DATA_SOURCE=mysql` estas rutas responden `501` hasta la migración 002 (el comensal se sigue registrando, sin sesión).
+Requieren rol `admin` (ver «Login y permisos»). Con `DATA_SOURCE=mysql` estas rutas responden `501` hasta la migración 002 (el comensal se sigue registrando, sin sesión).
 
 ## Fuera del alcance del primer incremento
 
@@ -231,3 +231,34 @@ Cada pedido trae lo que hoy muestra la tabla del panel:
 const respuesta = await fetch('/api/pedidos?mesaId=05');
 const pedidos = await respuesta.json();
 ```
+
+## Login y permisos (segundo parcial)
+
+Token en `Authorization: Bearer <token>` (firmado por el servidor, vence en `AUTH_TOKEN_HORAS`, 12 h por defecto).
+
+| Rol | Cómo obtiene el token | Rutas |
+|---|---|---|
+| comensal | `POST /api/comensales` ahora devuelve `token` | Menú, registro, sus pedidos (`POST /api/pedidos`, `GET /api/pedidos/:id`, `POST /api/pedidos/:id/items`, `GET /api/comensales/:id`) |
+| cocina | login | `/api/cocina/*` |
+| mesero | login (trae `meseroId`) | rutas `/api/meseros/me/*` (próximo paso) |
+| admin | login | todo: `/api/admin/*`, `/api/sesiones/*`, `/api/cocina/*`, `GET /api/pedidos`, `GET /api/mesas/:id/pedidos`, `PATCH /api/pedidos/:id/estado` |
+
+### `POST /api/auth/login`
+```json
+{ "usuario": "cocina", "clave": "demo-cocina" }
+```
+→ `200` `{ "token": "...", "rol": "cocina", "nombre": "Cocina", "usuarioId": 2, "meseroId": null, "expiraEn": "..." }`
+· `401 NO_AUTENTICADO` con el mismo mensaje si el usuario no existe, la clave no coincide o la cuenta está inactiva.
+
+### `GET /api/auth/yo`
+Perfil del token (`rol`, `nombre`, `meseroId` o `comensalId`, `expiraEn`). Sin token → `401`.
+
+### Interruptor `AUTH_REQUERIDA`
+- `false` (desarrollo, por defecto): las rutas responden sin token. Si llega un token se valida igual: inválido → `401`; de otro rol → `403 SIN_PERMISO`.
+- `true` (piloto y demo): sin token → `401`; rol incorrecto → `403`.
+- Rutas del comensal sin token siguen funcionando en ambos modos (compatibilidad). Con token de comensal, solo puede actuar sobre sí mismo (`403` si usa otro `comensalId`). **Recomendado para el frontend:** enviar siempre el token.
+- En producción con `AUTH_REQUERIDA=true` es obligatorio `AUTH_SECRETO` (≥ 32 caracteres).
+
+### Cuentas de demostración (solo modo memoria)
+`admin / demo-admin`, `cocina / demo-cocina`, `mesero.a`, `mesero.b`, `mesero.c` / `demo-mesero`. No son contraseñas reales.
+Para MySQL, el hash de cada clave se genera con `node scripts/hash-clave.js <clave>` (tabla `usuarios_personal`). Con MySQL el login responde `501` hasta la migración 002.

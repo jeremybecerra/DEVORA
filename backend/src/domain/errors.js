@@ -19,6 +19,20 @@ export class ValidationError extends AppError {
   }
 }
 
+/** 401: falta iniciar sesión o el token no es válido / venció. */
+export class UnauthorizedError extends AppError {
+  constructor(message = 'Inicia sesión para continuar.') {
+    super(message, { status: 401, code: 'NO_AUTENTICADO' });
+  }
+}
+
+/** 403: la sesión es válida pero su rol no permite esta acción. */
+export class ForbiddenError extends AppError {
+  constructor(message = 'No tienes permiso para realizar esta acción.') {
+    super(message, { status: 403, code: 'SIN_PERMISO' });
+  }
+}
+
 /** 404: el recurso solicitado no existe. */
 export class NotFoundError extends AppError {
   constructor(message) {

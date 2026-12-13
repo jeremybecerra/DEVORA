@@ -1,4 +1,6 @@
 import { Router } from 'express';
+import { autenticar, requerirRol } from '../middlewares/auth.js';
+import { crearAuthRouter } from './auth.routes.js';
 import { crearCocinaRouter } from './cocina.routes.js';
 import { crearComensalesRouter } from './comensales.routes.js';
 import { crearMesasRouter } from './mesas.routes.js';
@@ -10,7 +12,7 @@ import { crearAdminRouter, crearSesionesRouter } from './sesiones.routes.js';
 
 /** Rutas públicas de la API (se muestran en GET /api). */
 const RUTAS = [
-  'GET /api/salud',
+  'GET /api/salud', 'POST /api/auth/login', 'GET /api/auth/yo',
   'GET /api/mesas', 'GET /api/mesas/:id', 'GET /api/mesas/:id/pedidos',
   'GET /api/productos',
   'POST /api/comensales', 'GET /api/comensales/:id',
@@ -31,13 +33,20 @@ export function crearApiRouter(services, { fuenteDatos, verificarSalud, logger }
   const router = Router();
   router.get('/', (req, res) => res.json({ nombre: 'API DEVORA', version: '1.0.0', rutas: RUTAS }));
   router.use(crearSaludRouter({ fuenteDatos, verificarSalud, logger }));
-  router.use('/mesas', crearMesasRouter(services));
+
+  // Segundo parcial: cada solicitud puede traer un token; las rutas del personal exigen rol.
+  const { authService } = services;
+  const solo = (...roles) => requerirRol(authService, ...roles);
+  router.use(autenticar(authService));
+  router.use('/auth', crearAuthRouter(services));
+
+  router.use('/mesas', crearMesasRouter(services, { soloAdmin: solo('admin') }));
   router.use('/productos', crearProductosRouter(services));
   router.use('/comensales', crearComensalesRouter(services));
   router.use(crearPagosRouter(services));
-  router.use('/pedidos', crearPedidosRouter(services));
-  router.use('/cocina', crearCocinaRouter(services));
-  router.use('/admin', crearAdminRouter(services));
-  router.use('/sesiones', crearSesionesRouter(services));
+  router.use('/pedidos', crearPedidosRouter(services, { soloAdmin: solo('admin') }));
+  router.use('/cocina', solo('cocina', 'admin'), crearCocinaRouter(services));
+  router.use('/admin', solo('admin'), crearAdminRouter(services));
+  router.use('/sesiones', solo('admin'), crearSesionesRouter(services));
   return router;
 }

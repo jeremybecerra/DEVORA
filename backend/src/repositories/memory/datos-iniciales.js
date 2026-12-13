@@ -20,6 +20,15 @@ export const DATOS_INICIALES = Object.freeze({
     { id: 1002, nombre: 'Mesero Piloto B', activo: true },
     { id: 1003, nombre: 'Mesero Piloto C', activo: true },
   ],
+  // Cuentas de DEMOSTRACIÓN del personal (solo modo memoria, nunca contraseñas reales).
+  // En MySQL las cuentas se crean con hash: node scripts/hash-clave.js <clave>.
+  usuarios: [
+    { id: 1, usuario: 'admin', clave: 'demo-admin', rol: 'admin', nombre: 'Administración', meseroId: null },
+    { id: 2, usuario: 'cocina', clave: 'demo-cocina', rol: 'cocina', nombre: 'Cocina', meseroId: null },
+    { id: 3, usuario: 'mesero.a', clave: 'demo-mesero', rol: 'mesero', nombre: 'Mesero Piloto A', meseroId: 1001 },
+    { id: 4, usuario: 'mesero.b', clave: 'demo-mesero', rol: 'mesero', nombre: 'Mesero Piloto B', meseroId: 1002 },
+    { id: 5, usuario: 'mesero.c', clave: 'demo-mesero', rol: 'mesero', nombre: 'Mesero Piloto C', meseroId: 1003 },
+  ],
   productos: [
     { id: 1, nombre: 'Silpancho', descripcion: 'Carne apanada, arroz, papa, huevo y salsa criolla.', categoria: 'Platos principales', precio: 35, disponible: true, imagenUrl: '', tiempoEstimado: 15 },
     { id: 2, nombre: 'Pique macho', descripcion: 'Carne de res, salchicha, papas, tomate, cebolla y locoto.', categoria: 'Platos principales', precio: 52, disponible: true, imagenUrl: '', tiempoEstimado: 18 },

@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -64,6 +65,18 @@ export function readConfig(env = process.env) {
     if (!db.database) errors.push('DB_NAME es obligatorio cuando DATA_SOURCE=mysql.');
   }
 
+  // Segundo parcial: login y permisos por rol. Con AUTH_REQUERIDA=false (desarrollo) las rutas aceptan
+  // llamadas sin token para no bloquear a quien conecta su vista; un token recibido se valida igual.
+  const authRequerida = toBool(env.AUTH_REQUERIDA, false);
+  let authSecreto = env.AUTH_SECRETO || '';
+  if (authSecreto && authSecreto.length < 32) errors.push('AUTH_SECRETO debe tener al menos 32 caracteres.');
+  if (!authSecreto) {
+    if (nodeEnv === 'production' && authRequerida) errors.push('AUTH_SECRETO es obligatorio en producción con AUTH_REQUERIDA=true.');
+    // Sin secreto fijo se genera uno al arrancar: los tokens dejan de valer al reiniciar el servidor.
+    authSecreto = crypto.randomBytes(32).toString('base64url');
+  }
+  const tokenHoras = toInt(env.AUTH_TOKEN_HORAS, 12, 'AUTH_TOKEN_HORAS', errors);
+
   if (errors.length) {
     const error = new Error(`Configuración inválida:\n- ${errors.join('\n- ')}`);
     error.code = 'CONFIG_INVALIDA';
@@ -77,6 +90,7 @@ export function readConfig(env = process.env) {
     corsOrigins,
     logRequests: toBool(env.LOG_REQUESTS, nodeEnv !== 'test'),
     db: Object.freeze(db),
+    auth: Object.freeze({ requerida: authRequerida, secreto: authSecreto, duracionMs: tokenHoras * 3600 * 1000 }),
     staticDirs: Object.freeze({
       frontend: resolveDir(env.FRONTEND_DIR),
       panel: resolveDir(env.PANEL_DIR),

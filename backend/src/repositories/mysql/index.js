@@ -238,6 +238,7 @@ export async function crearRepositoriosMysql(dbConfig) {
     pedidos,
     // Sesiones y meseros: requieren la migración 002. Sin ella el comensal se registra sin sesión.
     meseros: { listar: sinMigracion, buscarPorId: sinMigracion },
+    usuarios: { buscarPorUsuario: sinMigracion },
     sesiones: {
       async obtenerOCrearAbierta() { return null; },
       buscarPorId: sinMigracion, listarAbiertas: sinMigracion, marcarCompleta: sinMigracion,

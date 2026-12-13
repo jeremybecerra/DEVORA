@@ -1,4 +1,5 @@
 import { ConcurrencyError } from '../../domain/errors.js';
+import { hashClave } from '../../domain/seguridad.js';
 import {
   CAMPO_HORA_ESTADO, ESTADOS_COLA_COCINA, ESTADOS_DETALLE, calcularEstadoPedido,
 } from '../../domain/estados.js';
@@ -24,6 +25,7 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
   let siguienteDetalle = 1;
   const meseros = new Map((datos.meseros ?? []).map((mesero) => [mesero.id, { ...mesero }]));
   const sesiones = new Map();
+  const hashes = new Map();
   const asignaciones = [];
   let siguienteSesion = 1;
   let siguienteAsignacion = 1;
@@ -217,6 +219,21 @@ export function crearRepositoriosMemoria(datos = DATOS_INICIALES) {
       },
     },
     pedidos: repositorioPedidos,
+    usuarios: {
+      /** Cuenta del personal (activo = la cuenta y, si es mesero, el mesero). La clave se guarda como hash. */
+      async buscarPorUsuario(usuario) {
+        const cuenta = (datos.usuarios ?? []).find((u) => u.usuario === usuario);
+        if (!cuenta) return null;
+        // El hash se calcula la primera vez que se usa la cuenta (scrypt es lento a propósito).
+        if (!hashes.has(cuenta.id)) hashes.set(cuenta.id, cuenta.claveHash ?? hashClave(cuenta.clave));
+        const mesero = cuenta.meseroId ? meseros.get(cuenta.meseroId) : null;
+        return {
+          id: cuenta.id, usuario: cuenta.usuario, rol: cuenta.rol, nombre: mesero?.nombre ?? cuenta.nombre,
+          meseroId: cuenta.meseroId ?? null, activo: cuenta.activo !== false && (mesero ? mesero.activo : true),
+          claveHash: hashes.get(cuenta.id),
+        };
+      },
+    },
     meseros: {
       async listar() {
         return [...meseros.values()].sort((a, b) => a.id - b.id)

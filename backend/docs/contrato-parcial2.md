@@ -67,6 +67,8 @@ para no romper el frontend del comensal. `GET /api/pedidos` y `PATCH /api/pedido
 **Interruptor `AUTH_REQUERIDA`** (variable de entorno). Con `false` (desarrollo) las rutas aceptan llamadas sin token,
 para que nadie se bloquee mientras conecta su vista; si llega un token, igual se valida. Con `true` (piloto y demo) se exigen
 token y rol. El mesero siempre se identifica por su token (`/me`): nunca se manda su id en la URL.
+Con `true`, los pedidos (`POST /api/pedidos`, `GET /api/pedidos/:id`, `POST /api/pedidos/:id/items`) exigen el token
+del comensal dueño (o admin). El login se bloquea 15 minutos tras 5 fallos (`429 DEMASIADOS_INTENTOS`).
 
 ### `POST /api/auth/login`
 ```json

@@ -64,6 +64,15 @@ export class ServiceUnavailableError extends AppError {
   }
 }
 
+/** 429: demasiados intentos seguidos (login). Indica en cuántos segundos se puede reintentar. */
+export class TooManyRequestsError extends AppError {
+  constructor(segundos) {
+    const minutos = Math.ceil(segundos / 60);
+    super(`Demasiados intentos fallidos. Espera ${minutos} minuto${minutos === 1 ? '' : 's'} y vuelve a intentarlo.`, { status: 429, code: 'DEMASIADOS_INTENTOS' });
+    this.headers = { 'Retry-After': String(segundos) };
+  }
+}
+
 /** 501: la funcionalidad está prevista pero fuera del alcance del incremento actual. */
 export class NotImplementedError extends AppError {
   constructor(message) {

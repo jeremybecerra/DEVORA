@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { firmarToken, hashClave, verificarClave, verificarToken } from '../src/domain/seguridad.js';
+import { LimiteIntentos } from '../src/domain/limite-intentos.js';
 import { levantarApi } from './helpers.js';
 
 let api;
@@ -75,7 +76,7 @@ describe('Login del personal', () => {
 });
 
 describe('Permisos por rol con AUTH_REQUERIDA=true', () => {
-  it('sin token, las rutas del personal responden 401 y las del comensal siguen abiertas', async () => {
+  it('sin token, las rutas del personal y los pedidos responden 401; registrarse y ver el menú siguen abiertos', async () => {
     await iniciar(true);
     for (const ruta of ['/api/cocina/cola', '/api/admin/mesas', '/api/admin/meseros', '/api/pedidos', '/api/mesas/05/pedidos']) {
       assert.equal((await api('GET', ruta)).status, 401, ruta);
@@ -84,8 +85,23 @@ describe('Permisos por rol con AUTH_REQUERIDA=true', () => {
     assert.equal((await api('GET', '/api/mesas')).status, 200);
     const nuevo = await comensal();
     assert.ok(nuevo.token);
-    const pedido = await api('POST', '/api/pedidos', { mesaId: '05', comensalId: nuevo.id, items: [{ productoId: 1, cantidad: 1 }] });
+    const datos = { mesaId: '05', comensalId: nuevo.id, items: [{ productoId: 1, cantidad: 1 }] };
+    assert.equal((await api('POST', '/api/pedidos', datos)).status, 401);
+    const pedido = await api('POST', '/api/pedidos', datos, nuevo.auth);
     assert.equal(pedido.status, 201);
+    // Saber el número de un pedido ya no basta para verlo ni para agregarle productos.
+    assert.equal((await api('GET', `/api/pedidos/${pedido.body.id}`)).status, 401);
+    assert.equal((await api('POST', `/api/pedidos/${pedido.body.id}/items`, { items: [{ productoId: 5, cantidad: 1 }] })).status, 401);
+    assert.equal((await api('GET', `/api/pedidos/${pedido.body.id}`, undefined, nuevo.auth)).status, 200);
+  });
+
+  it('el pedido de un comensal lo ve él y el admin; mesero y cocina no', async () => {
+    await iniciar(true);
+    const c = await comensal();
+    const { body: pedido } = await api('POST', '/api/pedidos', { mesaId: '05', comensalId: c.id, items: [{ productoId: 1, cantidad: 1 }] }, c.auth);
+    assert.equal((await api('GET', `/api/pedidos/${pedido.id}`, undefined, await login('admin', 'demo-admin'))).status, 200);
+    assert.equal((await api('GET', `/api/pedidos/${pedido.id}`, undefined, await login('mesero.a', 'demo-mesero'))).status, 403);
+    assert.equal((await api('GET', `/api/pedidos/${pedido.id}`, undefined, await login('cocina', 'demo-cocina'))).status, 403);
   });
 
   it('cocina ve la cola pero no el panel, y no ve importes', async () => {
@@ -135,6 +151,53 @@ describe('Permisos por rol con AUTH_REQUERIDA=true', () => {
     assert.equal((await api('POST', `/api/pedidos/${pedidoLuis.id}/items`, { items: [{ productoId: 5, cantidad: 1 }] }, pame.auth)).status, 403);
     assert.equal((await api('GET', `/api/comensales/${luis.id}`, undefined, pame.auth)).status, 403);
     assert.equal((await api('GET', `/api/pedidos/${pedidoLuis.id}`, undefined, luis.auth)).status, 200);
+  });
+});
+
+describe('Límite de intentos de login', () => {
+  const fallar = (usuario = 'cocina') => api('POST', '/api/auth/login', { usuario, clave: 'equivocada' });
+
+  it('tras 5 fallos responde 429 con Retry-After, aunque la clave sea correcta', async () => {
+    await iniciar(true);
+    for (let i = 0; i < 5; i += 1) assert.equal((await fallar()).status, 401);
+    const bloqueado = await api('POST', '/api/auth/login', { usuario: 'cocina', clave: 'demo-cocina' });
+    assert.equal(bloqueado.status, 429);
+    assert.equal(bloqueado.body.codigo, 'DEMASIADOS_INTENTOS');
+    assert.match(bloqueado.body.mensaje, /Espera 15 minutos/);
+    assert.ok(Number(bloqueado.headers.get('retry-after')) > 0);
+    // Mayúsculas o espacios no esquivan el bloqueo.
+    assert.equal((await api('POST', '/api/auth/login', { usuario: ' COCINA ', clave: 'demo-cocina' })).status, 429);
+  });
+
+  it('el bloqueo de un usuario no afecta a otro, y un acierto reinicia la cuenta', async () => {
+    await iniciar(true);
+    for (let i = 0; i < 5; i += 1) await fallar('cocina');
+    await login('mesero.a', 'demo-mesero');
+    for (let i = 0; i < 4; i += 1) await fallar('mesero.b');
+    await login('mesero.b', 'demo-mesero');
+    for (let i = 0; i < 4; i += 1) assert.equal((await fallar('mesero.b')).status, 401);
+  });
+
+  it('quien prueba muchos usuarios desde la misma IP también queda bloqueado', async () => {
+    await iniciar(true);
+    for (let i = 0; i < 20; i += 1) assert.equal((await fallar(`usuario${i}`)).status, 401);
+    assert.equal((await fallar('otro')).status, 429);
+    assert.equal((await api('POST', '/api/auth/login', { usuario: 'admin', clave: 'demo-admin' })).status, 429);
+  });
+
+  it('el bloqueo vence solo al pasar el tiempo', () => {
+    let ahora = 0;
+    const limite = new LimiteIntentos({ maximo: 3, ventanaMs: 60_000, ahora: () => ahora });
+    limite.registrarFallo('x'); limite.registrarFallo('x');
+    ahora = 61_000; // la ventana pasó: los 2 fallos viejos ya no cuentan
+    limite.registrarFallo('x'); limite.registrarFallo('x');
+    assert.equal(limite.segundosBloqueado('x'), 0);
+    limite.registrarFallo('x');
+    assert.equal(limite.segundosBloqueado('x'), 60);
+    ahora += 30_000;
+    assert.equal(limite.segundosBloqueado('x'), 30);
+    ahora += 30_000;
+    assert.equal(limite.segundosBloqueado('x'), 0);
   });
 });
 

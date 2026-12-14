@@ -48,7 +48,7 @@ export function crearApiRouter(services, { fuenteDatos, verificarSalud, logger }
   router.use('/productos', crearProductosRouter(services));
   router.use('/comensales', crearComensalesRouter(services, { solo }));
   router.use(crearPagosRouter(services));
-  router.use('/pedidos', crearPedidosRouter(services, { soloAdmin: solo('admin') }));
+  router.use('/pedidos', crearPedidosRouter(services, { soloAdmin: solo('admin'), solo }));
   router.use('/cocina', solo('cocina', 'admin'), crearCocinaRouter(services));
   router.use('/admin', solo('admin'), crearAdminRouter(services));
   router.use('/sesiones', solo('admin'), crearSesionesRouter(services));

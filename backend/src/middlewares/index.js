@@ -43,6 +43,7 @@ export function errorHandler(logger) {
     if (error instanceof AppError) {
       const cuerpo = { codigo: error.code, mensaje: error.message };
       if (error.details) cuerpo.detalles = error.details;
+      if (error.headers) res.set(error.headers);
       return res.status(error.status).json(cuerpo);
     }
     logger.error(`Error no controlado en ${req.method} ${req.originalUrl}:`, error);

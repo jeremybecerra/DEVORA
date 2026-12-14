@@ -1315,3 +1315,311 @@ h3 {
     }
 
 }
+/* ==================================================
+   25. NOTIFICACIONES DE COCINA
+================================================== */
+
+.notification-container {
+    position: fixed;
+    top: 100px;
+    right: 24px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(390px, calc(100% - 48px));
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+    pointer-events: none;
+}
+
+.notification-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    padding-right: 38px;
+    background: #ffffff;
+    border: 1px solid #d7e9de;
+    border-left: 5px solid #28754c;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(20, 50, 30, 0.13);
+    pointer-events: auto;
+    animation: notification-enter 0.25s ease;
+}
+
+.notification-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    background: #e5f4eb;
+    color: #28754c;
+}
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notification-caption {
+    display: block;
+    margin-bottom: 5px;
+    color: #28754c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.notification-content h3 {
+    color: #183d42;
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.notification-content > strong {
+    display: block;
+    color: #292929;
+    font-size: 15px;
+}
+
+.notification-content p {
+    color: #707070;
+    font-size: 13px;
+    margin: 7px 0 15px;
+    line-height: 1.5;
+}
+
+.notification-button {
+    min-height: 44px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    background: #28754c;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.notification-button:hover {
+    background: #1d5e3a;
+}
+
+.notification-close {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    color: #777777;
+    font-size: 23px;
+    border-radius: 7px;
+}
+
+.notification-close:hover {
+    background: #f0f0f0;
+}
+
+@keyframes notification-enter {
+
+    from {
+        opacity: 0;
+        transform: translateX(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .notification-container {
+        top: 90px;
+        right: 12px;
+        width: calc(100% - 24px);
+    }
+
+    .notification-card {
+        padding: 16px;
+        padding-right: 35px;
+    }
+
+    .notification-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .notification-card {
+        animation: none;
+    }
+
+}
+
+
+/* ==================================================
+   25. NOTIFICACIONES DE COCINA
+================================================== */
+
+.notification-container {
+    position: fixed;
+    top: 100px;
+    right: 24px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(390px, calc(100% - 48px));
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+    pointer-events: none;
+}
+
+.notification-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    padding-right: 38px;
+    background: #ffffff;
+    border: 1px solid #d7e9de;
+    border-left: 5px solid #28754c;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(20, 50, 30, 0.13);
+    pointer-events: auto;
+    animation: notification-enter 0.25s ease;
+}
+
+.notification-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    background: #e5f4eb;
+    color: #28754c;
+}
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notification-caption {
+    display: block;
+    margin-bottom: 5px;
+    color: #28754c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.notification-content h3 {
+    color: #183d42;
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.notification-content > strong {
+    display: block;
+    color: #292929;
+    font-size: 15px;
+}
+
+.notification-content p {
+    color: #707070;
+    font-size: 13px;
+    margin: 7px 0 15px;
+    line-height: 1.5;
+}
+
+.notification-button {
+    min-height: 44px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    background: #28754c;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.notification-button:hover {
+    background: #1d5e3a;
+}
+
+.notification-close {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    color: #777777;
+    font-size: 23px;
+    border-radius: 7px;
+}
+
+.notification-close:hover {
+    background: #f0f0f0;
+}
+
+@keyframes notification-enter {
+
+    from {
+        opacity: 0;
+        transform: translateX(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .notification-container {
+        top: 90px;
+        right: 12px;
+        width: calc(100% - 24px);
+    }
+
+    .notification-card {
+        padding: 16px;
+        padding-right: 35px;
+    }
+
+    .notification-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .notification-card {
+        animation: none;
+    }
+
+}

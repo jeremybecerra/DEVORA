@@ -34,6 +34,9 @@ jobs:
       - name: Probar comensal
         working-directory: frontend-comensal
         run: npm test
+      - name: Probar mesero
+        working-directory: modulo/vista-mesero
+        run: npm test
       - name: Probar panel y cocina con cobertura
         working-directory: panel-restaurante
         run: npm run test:coverage

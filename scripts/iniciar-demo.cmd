@@ -16,7 +16,7 @@ set "PANEL_DIR=../panel-restaurante"
 set "LOG_REQUESTS=true"
 echo Ensayo en memoria. Usar solo en una red privada de confianza.
 echo Panel: http://localhost:3001/panel/
-echo Cocina simulada: http://localhost:3001/panel/cocina/?demo=1
+echo Cocina: http://localhost:3001/panel/cocina/
 call npm.cmd start
 set "RESULTADO=%ERRORLEVEL%"
 popd

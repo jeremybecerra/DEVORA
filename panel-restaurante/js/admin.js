@@ -1,6 +1,16 @@
 import { crearApiAdmin } from "./admin-api.js";
 import { mostrarFechaBolivia } from "./fechas.js";
 
+// Etiquetas de presentación; los valores de la API no se modifican.
+export function etiquetaEstado(estado) {
+    const etiquetas = {
+        abierta: "Abierta", cerrada: "Cerrada", formando: "Formando grupo",
+        completa: "Completa", en_servicio: "En servicio",
+        automatica: "Automática", manual: "Manual", activa: "Activa", finalizada: "Finalizada"
+    };
+    return Object.hasOwn(etiquetas, estado) ? etiquetas[estado] : String(estado ?? "—");
+}
+
 export function resumirMesas(mesas) {
     return {
         libres: mesas.filter(m => !m.sesion && m.estadoMesa === "abierta").length,
@@ -52,8 +62,8 @@ export function iniciarAdmin({ documento = document, api, fetcher, intervaloMs =
         const resumen = resumirMesas(mesas);
         for (const [id, cantidad] of Object.entries(resumen)) el(`admin-${id}`).textContent = String(cantidad);
         tabla.replaceChildren();
-        for (const m of mesas) fila(tabla, [m.nombre, m.sesion?.estado || (m.estadoMesa === "abierta" ? "Libre" : m.estadoMesa), `${m.sesion?.personas || 0}/${m.capacidad}`, m.mesero?.nombre || (m.sesion?.estado === "completa" ? "ALERTA: sin mesero" : "—"), m.pedidosActivos]);
-        opciones(mesa, mesas.filter(m => m.sesion && m.sesion.estado !== "cerrada"), m => `${m.nombre} · ${m.sesion.estado}`, m => m.mesaId);
+        for (const m of mesas) fila(tabla, [m.nombre, m.sesion ? etiquetaEstado(m.sesion.estado) : (m.estadoMesa === "abierta" ? "Libre" : etiquetaEstado(m.estadoMesa)), `${m.sesion?.personas || 0}/${m.capacidad}`, m.mesero?.nombre || (m.sesion?.estado === "completa" ? "ALERTA: sin mesero" : "—"), m.pedidosActivos]);
+        opciones(mesa, mesas.filter(m => m.sesion && m.sesion.estado !== "cerrada"), m => `${m.nombre} · ${etiquetaEstado(m.sesion.estado)}`, m => m.mesaId);
         opciones(mesero, meseros.filter(m => m.activo), m => `${m.nombre} (${m.mesasActivas} mesas)`, m => m.id);
     }
     async function cargar() {
@@ -67,7 +77,7 @@ export function iniciarAdmin({ documento = document, api, fetcher, intervaloMs =
         const s = actual()?.sesion;
         if (s) {
             const datos = await api.obtenerHistorial(s.id);
-            for (const h of datos) fila(historial, [h.meseroNombre, h.origen, h.motivo || "—", h.estado, mostrarFechaBolivia(h.asignadaEn), h.finalizadaEn ? mostrarFechaBolivia(h.finalizadaEn) : "—"]);
+            for (const h of datos) fila(historial, [h.meseroNombre, etiquetaEstado(h.origen), h.motivo || "—", etiquetaEstado(h.estado), mostrarFechaBolivia(h.asignadaEn), h.finalizadaEn ? mostrarFechaBolivia(h.finalizadaEn) : "—"]);
         }
         vigente = true;
     }

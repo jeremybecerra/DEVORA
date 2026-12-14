@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { crearSesion, prepararAcceso } from '../js/sesion.js';
 import { crearApiAdmin } from '../js/admin-api.js';
-import { resumirMesas, iniciarAdmin } from '../js/admin.js';
+import { resumirMesas, iniciarAdmin, etiquetaEstado } from '../js/admin.js';
 const respuesta = (datos, status = 200) => ({ ok: status >= 200 && status < 300, status, json: async () => datos });
 const mesas = [
     {mesaId:'05',nombre:'Mesa 05',estadoMesa:'abierta',capacidad:4,sesion:{id:7,estado:'formando',personas:1},mesero:null,pedidosActivos:1},
@@ -118,4 +118,17 @@ test('panel solicita cancelacion solo con confirmacion y numero valido',async()=
     const app=iniciarAdmin({documento:d,api,intervaloMs:0,confirmar:()=>confirmado});await app.listo;
     d.ids.adminPedido.value='31';d.ids.adminPedido.eventos.input();await d.ids.adminCancelar.eventos.click();assert.equal(cancelado,0);
     confirmado=true;await d.ids.adminCancelar.eventos.click();assert.equal(cancelado,31);app.detener();
+});
+
+test('etiquetas administrativas traducen estados sin cambiar el contrato', () => {
+    assert.equal(etiquetaEstado('en_servicio'), 'En servicio');
+    assert.equal(etiquetaEstado('formando'), 'Formando grupo');
+    assert.equal(etiquetaEstado('completa'), 'Completa');
+    assert.equal(etiquetaEstado('cerrada'), 'Cerrada');
+    assert.equal(etiquetaEstado('automatica'), 'Automática');
+    assert.equal(etiquetaEstado('manual'), 'Manual');
+    assert.equal(etiquetaEstado('activa'), 'Activa');
+    assert.equal(etiquetaEstado('finalizada'), 'Finalizada');
+    assert.equal(etiquetaEstado('nuevo'), 'nuevo');
+    assert.equal(etiquetaEstado(null), '—');
 });

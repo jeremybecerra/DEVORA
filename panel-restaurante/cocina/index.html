@@ -11,8 +11,7 @@
         <div><h1>DEVORA <span>Cocina</span></h1><p>Preparación de pedidos</p></div>
         <nav class="navegacion" aria-label="Vistas del restaurante">
             <a href="/panel/">Administración</a>
-            <a href="/panel/cocina/">Cocina (API)</a>
-            <a href="/panel/cocina/?demo=1">Cocina (prueba)</a>
+            <a href="/panel/cocina/">Cocina</a>
         </nav>
         <p id="cuenta"></p><button id="salir" hidden type="button">Cerrar sesión</button>
     </header>
@@ -37,20 +36,11 @@
     <script type="module">
         import { iniciarCocina } from "./js/app.js";
         import { crearApiCocina } from "./js/api.js";
-        import { crearApiDemo } from "./js/demo.js";
         import { INTERVALO_MS } from "./js/config.js";
 
         import { prepararAcceso } from "../js/sesion.js";
-        const demo = new URLSearchParams(location.search).get("demo") === "1";
-        if (demo) {
-            document.getElementById("modo").textContent = "MODO DE PRUEBA · Datos simulados, sin API ni MySQL. Se reinicia al recargar.";
-            document.getElementById("login").hidden = true;
-            document.getElementById("contenido").hidden = false;
-            iniciarCocina({ api: crearApiDemo(), intervaloMs: INTERVALO_MS });
-        } else {
-            prepararAcceso({ roles: ["cocina", "admin"], iniciarVista: fetcher =>
-                iniciarCocina({ api: crearApiCocina(fetcher), intervaloMs: INTERVALO_MS }) });
-        }
+        prepararAcceso({ roles: ["cocina", "admin"], iniciarVista: fetcher =>
+            iniciarCocina({ api: crearApiCocina(fetcher), intervaloMs: INTERVALO_MS }) });
     </script>
 </body>
 </html>

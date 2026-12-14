@@ -19,7 +19,9 @@ import {
 import {
     VistaAlertas
 } from "../../../interfaz/vistas/VistaAlertas.js";
-
+import {
+    EstadoPanel
+} from "../../dominio/modelos/EstadoPanel.js";
 
 export class AplicacionMesero {
 
@@ -54,6 +56,7 @@ export class AplicacionMesero {
         // Sistema de alertas de cocina
 
         this.gestorAlertas = new GestorAlertas();
+        this.estadoPanel = new EstadoPanel();
 
         this.vistaAlertas = new VistaAlertas(
             document.querySelector("#notification-container")
@@ -424,30 +427,57 @@ export class AplicacionMesero {
 
     render() {
 
-        if (!this.usuario) return;
+    if (!this.usuario) return;
 
-        this.view.dashboard({
+    const estado = {
 
-            usuario: this.usuario,
+        usuario: this.usuario,
 
-            mesas: this.mesas,
+        mesas: this.mesas,
 
-            platos: this.platos,
+        platos: this.platos,
 
-            seccion: this.seccion,
+        seccion: this.seccion,
 
-            mesaSeleccionada:
-                this.obtenerMesaSeleccionada(),
+        sesionSeleccionada:
+            this.sesionSeleccionada,
 
-            cuenta: this.cuenta,
+        cuentas: this.cuentas,
 
-            cuentas: this.cuentas,
+        ocupado: this.ocupado
 
-            ocupado: this.ocupado
+    };
 
-        });
+    // Evitar reconstrucciones innecesarias.
+
+    if (!this.estadoPanel.detectarCambios(estado)) {
+
+        return;
 
     }
+
+    this.view.dashboard({
+
+        usuario: this.usuario,
+
+        mesas: this.mesas,
+
+        platos: this.platos,
+
+        seccion: this.seccion,
+
+        mesaSeleccionada:
+            this.obtenerMesaSeleccionada(),
+
+        cuenta: this.cuenta,
+
+        cuentas: this.cuentas,
+
+        ocupado: this.ocupado
+
+    });
+
+}
 
 
     // ==========================================
@@ -985,6 +1015,7 @@ export class AplicacionMesero {
         this.gestorAlertas.reiniciar();
 
         this.vistaAlertas.limpiar();
+        this.estadoPanel.reiniciar();
 
 
         // Eliminar información de sesión

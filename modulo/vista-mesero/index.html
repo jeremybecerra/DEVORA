@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <meta name="theme-color" content="#811b22">
+
+    <title>DEVORA | Mesero</title>
+
+    <link rel="stylesheet"
+          href="./interfaz/estilos/estilos.css">
+</head>
+
+<body>
+
+    <header class="header">
+
+        <div class="brand">
+            DEVORA
+            <span>Servicio de restaurante</span>
+        </div>
+
+        <div id="header-user" hidden>
+            <span id="user-name"></span>
+
+            <button class="btn-logout"
+                    data-action="logout">
+                Cerrar sesión
+            </button>
+        </div>
+
+    </header>
+
+    <main id="app" class="app"></main>
+
+    <div id="global-status"
+         class="global-status"
+         role="status"
+         aria-live="polite"
+         hidden>
+    </div>
+    <div
+    id="notification-container"
+    class="notification-container"
+    aria-live="polite"
+    aria-label="Notificaciones de cocina">
+    </div>
+    <footer class="footer">
+        DEVORA · Servicio de restaurante
+    </footer>
+
+    <script type="module"
+            src="./codigo/inicio.js">
+    </script>
+
+</body>
+</html>

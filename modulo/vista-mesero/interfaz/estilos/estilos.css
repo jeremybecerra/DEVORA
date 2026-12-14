@@ -1,0 +1,1625 @@
+/* ==================================================
+   DEVORA - VISTA DEL MESERO
+   Hoja de estilos principal
+================================================== */
+
+/* 1. VARIABLES GENERALES */
+
+:root {
+    --primary: #811b22;
+    --primary-dark: #611218;
+    --primary-light: #f7e9ea;
+
+    --secondary: #183d42;
+
+    --background: #f5f5f5;
+    --surface: #ffffff;
+
+    --text: #292929;
+    --muted: #707070;
+    --border: #e7e0e0;
+
+    --success: #28754c;
+    --success-light: #e5f4eb;
+
+    --warning: #946519;
+    --warning-light: #fff1d5;
+
+    --blue: #285e9b;
+    --blue-light: #e2edfb;
+
+    --radius: 18px;
+    --shadow: 0 6px 24px rgba(50, 20, 20, 0.06);
+}
+
+/* 2. CONFIGURACIÓN GENERAL */
+
+* {
+    box-sizing: border-box;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    font-family: Arial, Helvetica, sans-serif;
+    color: var(--text);
+    background: var(--background);
+}
+
+button,
+input {
+    font: inherit;
+}
+
+button {
+    cursor: pointer;
+}
+
+button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+button:focus-visible,
+input:focus-visible {
+    outline: 3px solid #bb797d;
+    outline-offset: 3px;
+}
+
+h1 {
+    font-size: 32px;
+    margin: 0 0 10px;
+    color: var(--secondary);
+    letter-spacing: -0.5px;
+}
+
+h2 {
+    font-size: 23px;
+    margin: 0 0 18px;
+    color: var(--secondary);
+}
+
+h3 {
+    font-size: 18px;
+    margin: 0;
+}
+
+.eyebrow {
+    text-transform: uppercase;
+    letter-spacing: 1.8px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--primary);
+    margin-bottom: 12px;
+}
+
+.subtitle {
+    color: var(--muted);
+    line-height: 1.6;
+    font-size: 14px;
+}
+
+/* 3. ENCABEZADO */
+
+.header {
+    min-height: 85px;
+    padding: 18px 6%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+}
+
+.brand {
+    color: var(--primary);
+    font-size: 29px;
+    font-weight: 900;
+    letter-spacing: 2px;
+}
+
+.brand span {
+    display: block;
+    margin-top: 5px;
+    font-size: 11px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: var(--muted);
+}
+
+#header-user {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+    font-size: 14px;
+}
+
+#user-name {
+    font-weight: 700;
+    color: var(--secondary);
+}
+
+.btn-logout {
+    min-height: 40px;
+    color: var(--primary);
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 15px;
+    font-weight: 600;
+}
+
+.btn-logout:hover {
+    background: var(--primary-light);
+}
+
+/* 4. CONTENEDOR PRINCIPAL */
+
+.app {
+    flex: 1;
+    width: min(1200px, 92%);
+    margin: 35px auto;
+}
+
+.footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--muted);
+    padding: 25px;
+}
+
+/* 5. BOTONES */
+
+.btn {
+    display: inline-flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 12px 20px;
+    border-radius: 10px;
+    font-weight: 700;
+    border: 1px solid transparent;
+    transition: background 0.2s ease;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-primary:hover:not(:disabled) {
+    background: var(--primary-dark);
+}
+
+.btn-secondary {
+    background: white;
+    color: var(--primary);
+    border-color: var(--border);
+}
+
+.btn-secondary:hover:not(:disabled) {
+    background: var(--primary-light);
+}
+
+.btn-full {
+    width: 100%;
+    margin-top: 25px;
+}
+
+/* 6. INICIO DE SESIÓN */
+
+.login-container {
+    min-height: 65vh;
+    display: grid;
+    place-items: center;
+}
+
+.login-card {
+    width: min(100%, 420px);
+    background: var(--surface);
+    padding: 38px;
+    border: 1px solid var(--border);
+    border-radius: 24px;
+    box-shadow: var(--shadow);
+}
+
+.login-card h1 {
+    font-size: 34px;
+}
+
+.field {
+    margin-top: 22px;
+}
+
+.field label {
+    display: block;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--secondary);
+    margin-bottom: 9px;
+}
+
+.field input {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid var(--border);
+    background: #fafafa;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+.error {
+    padding: 14px;
+    margin-top: 15px;
+    background: var(--primary-light);
+    color: var(--primary);
+    border-radius: 9px;
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+/* 7. PANEL PRINCIPAL */
+
+.dashboard-heading {
+    margin-bottom: 30px;
+}
+
+.dashboard-heading p {
+    margin: 5px 0;
+}
+
+.summary-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 30px;
+}
+
+.summary-card {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    border-top: 4px solid var(--primary);
+    padding: 23px;
+    box-shadow: var(--shadow);
+}
+
+.summary-card span {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+}
+
+.summary-card strong {
+    display: block;
+    margin-top: 12px;
+    font-size: 34px;
+    color: var(--primary);
+}
+
+.summary-card:nth-child(2) {
+    border-top-color: var(--secondary);
+}
+
+.summary-card:nth-child(2) strong {
+    color: var(--secondary);
+}
+
+.summary-card:nth-child(3) {
+    border-top-color: var(--success);
+}
+
+.summary-card:nth-child(3) strong {
+    color: var(--success);
+}
+
+/* 8. NAVEGACIÓN */
+
+.navigation {
+    display: flex;
+    gap: 10px;
+    padding-bottom: 20px;
+    margin-bottom: 26px;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+}
+
+.nav-button {
+    min-height: 44px;
+    border: 1px solid transparent;
+    background: transparent;
+    color: var(--muted);
+    padding: 12px 18px;
+    font-size: 14px;
+    font-weight: 700;
+    border-radius: 10px;
+    white-space: nowrap;
+}
+
+.nav-button:hover {
+    background: var(--primary-light);
+    color: var(--primary);
+}
+
+.nav-button.active {
+    background: var(--primary);
+    color: white;
+}
+
+.section-title {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 22px;
+}
+
+.section-title h2 {
+    margin: 0;
+}
+
+.section-title .subtitle {
+    margin: 8px 0 0;
+}
+
+/* 9. TARJETAS GENERALES */
+
+.cards-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 20px;
+    align-items: start;
+}
+
+.card {
+    min-width: 0;
+    background: white;
+    padding: 22px;
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+
+.card-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 18px;
+}
+
+.card-heading h3 {
+    color: var(--secondary);
+    overflow-wrap: anywhere;
+}
+
+.badge {
+    display: inline-block;
+    padding: 7px 11px;
+    border-radius: 20px;
+    background: #eeeeee;
+    color: #555555;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+.badge-success {
+    background: var(--success-light);
+    color: var(--success);
+}
+
+.badge-warning {
+    background: var(--warning-light);
+    color: var(--warning);
+}
+
+.info-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 14px;
+}
+
+.info-row span {
+    color: var(--muted);
+}
+
+.info-row strong {
+    overflow-wrap: anywhere;
+}
+
+.card-total {
+    display: flex;
+    justify-content: space-between;
+    gap: 15px;
+    margin-top: 20px;
+    font-weight: 700;
+}
+
+.card-total strong {
+    color: var(--primary);
+}
+
+.card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 20px;
+}
+
+/* 10. DISTRIBUCIÓN DE MESAS Y CUENTAS */
+
+.tables-grid,
+.accounts-container {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    gap: 24px;
+}
+
+/* 11. TARJETAS DE MESAS ASIGNADAS */
+
+.service-table {
+    min-width: 0;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+}
+
+.service-table-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    padding: 24px;
+    background: var(--primary);
+    color: white;
+}
+
+.service-caption {
+    display: block;
+    margin-bottom: 8px;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: #efc7ca;
+}
+
+.service-table-header h3 {
+    margin: 0;
+    color: white;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+}
+
+.service-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 9px 12px;
+    border-radius: 30px;
+    background: rgba(255, 255, 255, 0.15);
+    border: 1px solid rgba(255, 255, 255, 0.20);
+    color: white;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.service-status::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background: #a5e5b7;
+    border-radius: 50%;
+}
+
+.service-table-body {
+    padding: 24px;
+}
+
+/* 12. OCUPACIÓN Y PLATOS LISTOS */
+
+.service-metrics {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-bottom: 27px;
+}
+
+.service-metric {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    min-width: 0;
+    padding: 18px;
+    border-radius: 13px;
+    border: 1px solid #eee5e5;
+    background: #f8f5f5;
+}
+
+.service-metric > span {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.service-metric > strong {
+    font-size: 30px;
+    line-height: 1;
+    color: var(--secondary);
+}
+
+.service-metric small {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+}
+
+.service-metric strong small {
+    font-size: 17px;
+}
+
+.service-metric .ready-number {
+    color: var(--success);
+}
+
+.occupancy-track {
+    width: 100%;
+    height: 7px;
+    background: #e5dada;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.occupancy-fill {
+    height: 100%;
+    background: var(--primary);
+    border-radius: 20px;
+    transition: width 0.3s ease;
+}
+
+/* 13. LISTA DE COMENSALES */
+
+.service-list-heading {
+    display: flex;
+    justify-content: space-between;
+    padding-bottom: 12px;
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border-bottom: 1px solid var(--border);
+}
+
+.service-people {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 10px;
+}
+
+.service-person {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px;
+    background: #faf9f9;
+    border: 1px solid #f0eaea;
+    border-radius: 12px;
+}
+
+.person-avatar {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 42px;
+    height: 42px;
+    color: var(--primary);
+    background: var(--primary-light);
+    border-radius: 50%;
+    font-size: 17px;
+    font-weight: 700;
+}
+
+.service-person-info {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.service-person-info strong {
+    display: block;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--secondary);
+}
+
+.service-person-info small {
+    display: block;
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--muted);
+}
+
+.service-person-total {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+/* 14. TOTAL DE LA MESA */
+
+.service-total {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    padding: 19px;
+    margin: 22px 0 17px;
+    background: var(--primary-light);
+    border-radius: 12px;
+}
+
+.service-total small {
+    display: block;
+    color: var(--muted);
+    font-size: 11px;
+    margin-bottom: 6px;
+}
+
+.service-total strong {
+    display: block;
+    font-size: 15px;
+    color: var(--secondary);
+}
+
+.service-total .service-total-amount {
+    color: var(--primary);
+    font-size: 26px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* 15. BOTÓN VER PEDIDOS Y CUENTAS */
+
+.service-open-button {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 15px;
+    width: 100%;
+    min-height: 52px;
+    padding: 15px 20px;
+    border: none;
+    border-radius: 11px;
+    background: var(--primary);
+    color: white;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+.service-open-button:hover:not(:disabled) {
+    background: var(--primary-dark);
+}
+
+.service-open-button svg {
+    flex-shrink: 0;
+}
+
+/* 16. TARJETAS DE CUENTAS INDIVIDUALES */
+
+.account-card {
+    min-width: 0;
+    padding: 0;
+    overflow: hidden;
+    background: white;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    box-shadow: var(--shadow);
+}
+
+.account-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 23px;
+    background: #f7eeee;
+    border-bottom: 1px solid #e9dada;
+}
+
+.account-header > div {
+    min-width: 0;
+}
+
+.account-header .eyebrow {
+    color: var(--primary);
+    font-size: 10px;
+    margin: 0 0 8px;
+}
+
+.account-header h3 {
+    color: var(--secondary);
+    font-size: 24px;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+
+.account-amount {
+    color: var(--primary);
+    font-size: 25px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+.account-products {
+    padding: 20px;
+}
+
+.account-products > .subtitle {
+    margin: 5px 0;
+    padding: 14px;
+    background: #f7f7f7;
+    border-radius: 9px;
+}
+
+.order-group + .order-group {
+    margin-top: 18px;
+}
+
+.order-number {
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 700;
+    margin: 0 0 12px;
+}
+
+/* 17. PRODUCTOS DE CADA COMENSAL */
+
+.product-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 14px;
+    padding: 16px;
+    margin-bottom: 10px;
+    border: 1px solid #eae4e4;
+    border-radius: 12px;
+    background: #faf9f9;
+}
+
+.product-row:last-child {
+    margin-bottom: 0;
+}
+
+.product-description {
+    flex: 1;
+    min-width: 0;
+}
+
+.product-description > strong {
+    display: block;
+    color: var(--secondary);
+    font-size: 15px;
+    line-height: 1.4;
+    overflow-wrap: anywhere;
+}
+
+/* Cantidad y precio juntos */
+
+.product-price {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-shrink: 0;
+    white-space: nowrap;
+}
+
+.product-price > strong {
+    color: var(--text);
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.product-quantity {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 31px;
+    padding: 6px 9px;
+    color: var(--primary);
+    background: var(--primary-light);
+    border-radius: 7px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+/* 18. ESTADOS DE PREPARACIÓN */
+
+.product-description .product-state {
+    display: inline-block;
+    padding: 5px 9px;
+    margin-top: 8px;
+    border-radius: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.4;
+}
+
+.state-pendiente {
+    background: #eaeaea;
+    color: #555555;
+}
+
+.state-en_preparacion {
+    background: #fff0ce;
+    color: #805510;
+}
+
+.state-listo {
+    background: #dff3e5;
+    color: #28754c;
+}
+
+.state-recogido {
+    background: #deebfb;
+    color: #285e9b;
+}
+
+.state-entregado {
+    background: #d9eee9;
+    color: #216e60;
+}
+
+.state-cancelado {
+    background: #f9e2e2;
+    color: #a52c2c;
+}
+
+/* 19. PAGO INDIVIDUAL */
+
+.account-payment {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 15px;
+    padding: 20px;
+    background: #fcfbfb;
+    border-top: 1px solid var(--border);
+}
+
+.account-payment > div {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.account-payment small {
+    font-size: 13px;
+    color: var(--muted);
+}
+
+.account-payment > div > strong {
+    padding: 8px 12px;
+    color: var(--primary);
+    background: var(--primary-light);
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.account-payment .btn {
+    width: 100%;
+    min-height: 48px;
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+.account-payment > .badge {
+    text-align: center;
+    padding: 12px;
+    border-radius: 9px;
+}
+
+/* 20. TOTAL ACUMULADO DE LA MESA */
+
+.table-grand-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 15px;
+    padding: 25px;
+    margin-top: 25px;
+    background: var(--primary);
+    color: white;
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+}
+
+.table-grand-total small {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 12px;
+    color: #efc8ca;
+}
+
+.table-grand-total h3 {
+    color: white;
+    font-size: 20px;
+}
+
+.table-grand-total > strong {
+    color: white;
+    font-size: 30px;
+    font-weight: 800;
+    white-space: nowrap;
+}
+
+/* 21. PLATOS LISTOS Y ENTREGAS */
+
+.cards-grid .card {
+    border-top: 4px solid var(--success);
+}
+
+.cards-grid .card-heading h3 {
+    font-size: 20px;
+}
+
+.cards-grid .info-row {
+    padding: 15px 0;
+}
+
+.cards-grid .card-actions .btn {
+    flex: 1 1 120px;
+}
+
+.cards-grid .card-actions .btn-secondary {
+    background: var(--blue-light);
+    color: var(--blue);
+    border-color: #d6e2f2;
+}
+
+.cards-grid .card-actions .btn-primary {
+    background: var(--success);
+    color: white;
+}
+
+.cards-grid .card-actions .btn-primary:hover:not(:disabled) {
+    background: #1d5e3a;
+}
+
+/* 22. ESTADOS VACÍOS */
+
+.empty-state {
+    background: white;
+    border: 1px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 55px 25px;
+    text-align: center;
+}
+
+.empty-state h3 {
+    color: var(--secondary);
+    margin-bottom: 10px;
+}
+
+.empty-state p {
+    color: var(--muted);
+    line-height: 1.6;
+}
+
+/* 23. MENSAJES Y CARGA */
+
+.global-status {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    max-width: calc(100% - 44px);
+    padding: 15px 22px;
+    background: var(--secondary);
+    color: white;
+    border-radius: 10px;
+    box-shadow: var(--shadow);
+    z-index: 100;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+.global-status.is-error {
+    background: var(--primary);
+}
+
+.loading {
+    text-align: center;
+    padding: 70px 15px;
+    color: var(--muted);
+}
+
+/* ==================================================
+   24. DISEÑO RESPONSIVE
+   Todas las reglas responsive están al final.
+================================================== */
+
+/* Tablets */
+
+@media (max-width: 900px) {
+
+    .tables-grid,
+    .accounts-container {
+        grid-template-columns: 1fr;
+    }
+
+    .cards-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+/* Celulares */
+
+@media (max-width: 600px) {
+
+    .header {
+        padding: 15px 4%;
+    }
+
+    .brand {
+        font-size: 23px;
+    }
+
+    #header-user {
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 7px;
+        font-size: 12px;
+    }
+
+    .btn-logout {
+        font-size: 12px;
+    }
+
+    .app {
+        width: 93%;
+        margin: 25px auto;
+    }
+
+    h1 {
+        font-size: 26px;
+    }
+
+    h2 {
+        font-size: 21px;
+    }
+
+    .dashboard-heading {
+        margin-bottom: 22px;
+    }
+
+    .summary-grid {
+        gap: 8px;
+    }
+
+    .summary-card {
+        padding: 14px 10px;
+        border-radius: 12px;
+    }
+
+    .summary-card span {
+        font-size: 11px;
+    }
+
+    .summary-card strong {
+        font-size: 25px;
+    }
+
+    .navigation {
+        gap: 6px;
+    }
+
+    .nav-button {
+        padding: 11px 13px;
+        font-size: 13px;
+    }
+
+    .section-title {
+        flex-wrap: wrap;
+    }
+
+    .cards-grid,
+    .tables-grid,
+    .accounts-container {
+        grid-template-columns: 1fr;
+        gap: 18px;
+    }
+
+    .login-card {
+        padding: 27px;
+    }
+
+    .card-actions .btn {
+        flex: 1 1 120px;
+    }
+
+    .service-table-header,
+    .service-table-body {
+        padding: 18px;
+    }
+
+    .service-table-header h3 {
+        font-size: 26px;
+    }
+
+    .service-metrics {
+        gap: 10px;
+        margin-bottom: 20px;
+    }
+
+    .service-metric {
+        padding: 12px;
+    }
+
+    .service-metric > strong {
+        font-size: 25px;
+    }
+
+    .service-person {
+        gap: 9px;
+        padding: 11px;
+    }
+
+    .person-avatar {
+        width: 35px;
+        height: 35px;
+        font-size: 14px;
+    }
+
+    .service-person-info strong {
+        font-size: 14px;
+    }
+
+    .service-person-total {
+        font-size: 13px;
+    }
+
+    .service-total {
+        padding: 15px;
+    }
+
+    .service-total .service-total-amount {
+        font-size: 23px;
+    }
+
+    .account-header,
+    .account-products,
+    .account-payment {
+        padding: 16px;
+    }
+
+    .account-header h3 {
+        font-size: 21px;
+    }
+
+    .account-amount {
+        font-size: 21px;
+    }
+
+    .product-row {
+        padding: 12px;
+        gap: 8px;
+    }
+
+    .product-description > strong {
+        font-size: 14px;
+    }
+
+    .product-price {
+        gap: 6px;
+    }
+
+    .product-price > strong {
+        font-size: 13px;
+    }
+
+    .product-quantity {
+        padding: 6px 7px;
+        min-width: 27px;
+    }
+
+    .table-grand-total {
+        padding: 20px;
+    }
+
+    .table-grand-total > strong {
+        font-size: 24px;
+    }
+
+}
+
+/* Celulares pequeños */
+
+@media (max-width: 380px) {
+
+    .service-table-header,
+    .service-table-body,
+    .account-header,
+    .account-products,
+    .account-payment {
+        padding: 13px;
+    }
+
+    .service-status {
+        padding: 7px 9px;
+        font-size: 10px;
+    }
+
+    .service-person {
+        gap: 7px;
+        padding: 10px 8px;
+    }
+
+    .person-avatar {
+        width: 30px;
+        height: 30px;
+    }
+
+    .product-row {
+        flex-wrap: wrap;
+    }
+
+    .product-description {
+        flex-basis: 100%;
+    }
+
+    .product-price {
+        margin-left: auto;
+    }
+
+}
+
+/* Accesibilidad */
+
+@media (prefers-reduced-motion: reduce) {
+
+    *,
+    *::before,
+    *::after {
+        transition: none !important;
+        animation: none !important;
+    }
+
+}
+/* ==================================================
+   25. NOTIFICACIONES DE COCINA
+================================================== */
+
+.notification-container {
+    position: fixed;
+    top: 100px;
+    right: 24px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(390px, calc(100% - 48px));
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+    pointer-events: none;
+}
+
+.notification-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    padding-right: 38px;
+    background: #ffffff;
+    border: 1px solid #d7e9de;
+    border-left: 5px solid #28754c;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(20, 50, 30, 0.13);
+    pointer-events: auto;
+    animation: notification-enter 0.25s ease;
+}
+
+.notification-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    background: #e5f4eb;
+    color: #28754c;
+}
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notification-caption {
+    display: block;
+    margin-bottom: 5px;
+    color: #28754c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.notification-content h3 {
+    color: #183d42;
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.notification-content > strong {
+    display: block;
+    color: #292929;
+    font-size: 15px;
+}
+
+.notification-content p {
+    color: #707070;
+    font-size: 13px;
+    margin: 7px 0 15px;
+    line-height: 1.5;
+}
+
+.notification-button {
+    min-height: 44px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    background: #28754c;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.notification-button:hover {
+    background: #1d5e3a;
+}
+
+.notification-close {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    color: #777777;
+    font-size: 23px;
+    border-radius: 7px;
+}
+
+.notification-close:hover {
+    background: #f0f0f0;
+}
+
+@keyframes notification-enter {
+
+    from {
+        opacity: 0;
+        transform: translateX(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .notification-container {
+        top: 90px;
+        right: 12px;
+        width: calc(100% - 24px);
+    }
+
+    .notification-card {
+        padding: 16px;
+        padding-right: 35px;
+    }
+
+    .notification-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .notification-card {
+        animation: none;
+    }
+
+}
+
+
+/* ==================================================
+   25. NOTIFICACIONES DE COCINA
+================================================== */
+
+.notification-container {
+    position: fixed;
+    top: 100px;
+    right: 24px;
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    width: min(390px, calc(100% - 48px));
+    max-height: calc(100vh - 130px);
+    overflow-y: auto;
+    pointer-events: none;
+}
+
+.notification-card {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    padding: 20px;
+    padding-right: 38px;
+    background: #ffffff;
+    border: 1px solid #d7e9de;
+    border-left: 5px solid #28754c;
+    border-radius: 15px;
+    box-shadow: 0 8px 30px rgba(20, 50, 30, 0.13);
+    pointer-events: auto;
+    animation: notification-enter 0.25s ease;
+}
+
+.notification-icon {
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    width: 43px;
+    height: 43px;
+    border-radius: 12px;
+    background: #e5f4eb;
+    color: #28754c;
+}
+
+.notification-content {
+    flex: 1;
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+.notification-caption {
+    display: block;
+    margin-bottom: 5px;
+    color: #28754c;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+.notification-content h3 {
+    color: #183d42;
+    font-size: 18px;
+    margin: 0 0 12px;
+}
+
+.notification-content > strong {
+    display: block;
+    color: #292929;
+    font-size: 15px;
+}
+
+.notification-content p {
+    color: #707070;
+    font-size: 13px;
+    margin: 7px 0 15px;
+    line-height: 1.5;
+}
+
+.notification-button {
+    min-height: 44px;
+    padding: 10px 15px;
+    border: none;
+    border-radius: 8px;
+    background: #28754c;
+    color: white;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.notification-button:hover {
+    background: #1d5e3a;
+}
+
+.notification-close {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 30px;
+    height: 30px;
+    background: transparent;
+    border: none;
+    color: #777777;
+    font-size: 23px;
+    border-radius: 7px;
+}
+
+.notification-close:hover {
+    background: #f0f0f0;
+}
+
+@keyframes notification-enter {
+
+    from {
+        opacity: 0;
+        transform: translateX(15px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+
+}
+
+@media (max-width: 600px) {
+
+    .notification-container {
+        top: 90px;
+        right: 12px;
+        width: calc(100% - 24px);
+    }
+
+    .notification-card {
+        padding: 16px;
+        padding-right: 35px;
+    }
+
+    .notification-icon {
+        width: 36px;
+        height: 36px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .notification-card {
+        animation: none;
+    }
+
+}

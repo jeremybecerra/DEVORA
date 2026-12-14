@@ -1,5 +1,5 @@
 import mysql from 'mysql2/promise';
-import { ConcurrencyError } from '../../domain/errors.js';
+import { ConcurrencyError, NotImplementedError } from '../../domain/errors.js';
 import { protegerConexion } from './conexion.js';
 
 /**
@@ -184,6 +184,11 @@ export async function crearRepositoriosMysql(dbConfig) {
       }
       return pedidos.buscarPorId(id);
     },
+    // Cocina por detalle: requiere la migración 002 (estado_preparacion en detalles_pedido).
+    // Mientras tanto responde 501 y el resto de la API con MySQL sigue funcionando igual.
+    async listarDetallesCocina() { throw sinMigracion002(); },
+    async buscarDetalle() { throw sinMigracion002(); },
+    async actualizarEstadoDetalle() { throw sinMigracion002(); },
   };
 
   return protegerConexion({
@@ -218,6 +223,8 @@ export async function crearRepositoriosMysql(dbConfig) {
       },
     },
     comensales: {
+      listarPorSesion: sinMigracion,
+      actualizarPago: sinMigracion,
       async crear({ mesaId, nombre }) {
         const [resultado] = await pool.execute(
           'INSERT INTO comensales (mesa_id, nombre, creado_en) VALUES (?, ?, ?)',
@@ -231,8 +238,24 @@ export async function crearRepositoriosMysql(dbConfig) {
       },
     },
     pedidos,
+    // Sesiones y meseros: requieren la migración 002. Sin ella el comensal se registra sin sesión.
+    meseros: { listar: sinMigracion, buscarPorId: sinMigracion },
+    usuarios: { buscarPorUsuario: sinMigracion },
+    sesiones: {
+      async obtenerOCrearAbierta() { return null; },
+      buscarPorId: sinMigracion, listarAbiertas: sinMigracion, marcarCompleta: sinMigracion,
+      asignarAutomaticamente: sinMigracion, listarDeMesero: sinMigracion, reasignar: sinMigracion, historial: sinMigracion, cerrar: sinMigracion,
+    },
     async cerrar() {
       await pool.end();
     },
   });
+}
+
+function sinMigracion002() {
+  return new NotImplementedError('Esta función (cocina, sesiones y meseros) estará disponible con MySQL al aplicar la migración 002. Usa DATA_SOURCE=memory para probarla.');
+}
+
+async function sinMigracion() {
+  throw sinMigracion002();
 }

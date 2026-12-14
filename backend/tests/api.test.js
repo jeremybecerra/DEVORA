@@ -40,7 +40,7 @@ describe('Mesas', () => {
   it('GET /api/mesas/01 devuelve una mesa abierta', async () => {
     const { status, body } = await api('GET', '/api/mesas/01');
     assert.equal(status, 200);
-    assert.deepEqual(body, { id: '01', nombre: 'Mesa 01', estado: 'abierta' });
+    assert.deepEqual(body, { id: '01', nombre: 'Mesa 01', estado: 'abierta', capacidad: 4 });
   });
   it('una mesa inexistente responde 404', async () => {
     const { status, body } = await api('GET', '/api/mesas/99');
@@ -215,24 +215,39 @@ describe('Pedidos', () => {
     assert.equal((await api('GET', '/api/pedidos?mesaId=99')).status, 404);
   });
 
-  it('el panel cambia el estado respetando las transiciones', async () => {
+  it('desde el panel solo se puede cancelar un pedido que cocina no empezó', async () => {
     const comensalId = await registrarComensal(api);
     const { body: pedido } = await api('POST', '/api/pedidos', { mesaId: '01', comensalId, items: [{ productoId: 1, cantidad: 1 }] });
-    const ok = await api('PATCH', `/api/pedidos/${pedido.id}/estado`, { estado: 'en_preparacion' });
-    assert.equal(ok.status, 200);
-    assert.equal(ok.body.estado, 'en_preparacion');
-    const invalido = await api('PATCH', `/api/pedidos/${pedido.id}/estado`, { estado: 'recibido' });
-    assert.equal(invalido.status, 409);
-    assert.equal(invalido.body.codigo, 'TRANSICION_INVALIDA');
+    const avanzar = await api('PATCH', `/api/pedidos/${pedido.id}/estado`, { estado: 'en_preparacion' });
+    assert.equal(avanzar.status, 409);
+    assert.equal(avanzar.body.codigo, 'TRANSICION_INVALIDA');
+    const cancelar = await api('PATCH', `/api/pedidos/${pedido.id}/estado`, { estado: 'cancelado' });
+    assert.equal(cancelar.status, 200);
+    assert.equal(cancelar.body.estado, 'cancelado');
+    assert.equal(cancelar.body.detalles[0].estado, 'cancelado');
+    assert.equal((await api('GET', '/api/cocina/cola')).body.length, 0);
   });
 
-  it('no deja agregar productos a un pedido entregado', async () => {
+  it('no deja agregar productos cuando la cocina ya empezó (R8)', async () => {
     const comensalId = await registrarComensal(api);
     const { body: pedido } = await api('POST', '/api/pedidos', { mesaId: '01', comensalId, items: [{ productoId: 1, cantidad: 1 }] });
-    for (const estado of ['en_preparacion', 'listo', 'entregado']) await api('PATCH', `/api/pedidos/${pedido.id}/estado`, { estado });
+    await api('PATCH', `/api/cocina/detalles/${pedido.detalles[0].detalleId}/estado`, { estado: 'en_preparacion' });
     const { status, body } = await api('POST', `/api/pedidos/${pedido.id}/items`, { items: [{ productoId: 5, cantidad: 1 }] });
     assert.equal(status, 409);
     assert.equal(body.codigo, 'PEDIDO_CERRADO');
+    const cancelar = await api('PATCH', `/api/pedidos/${pedido.id}/estado`, { estado: 'cancelado' });
+    assert.equal(cancelar.status, 409);
+  });
+
+  it('agregar productos a un pedido pendiente conserva el id de cada detalle', async () => {
+    const comensalId = await registrarComensal(api);
+    const { body: pedido } = await api('POST', '/api/pedidos', { mesaId: '01', comensalId, items: [{ productoId: 1, cantidad: 1 }] });
+    const idOriginal = pedido.detalles[0].detalleId;
+    const { body } = await api('POST', `/api/pedidos/${pedido.id}/items`, { items: [{ productoId: 1, cantidad: 1 }, { productoId: 5, cantidad: 1 }] });
+    const silpancho = body.detalles.find((d) => d.productoId === 1);
+    assert.equal(silpancho.detalleId, idOriginal);
+    assert.equal(silpancho.cantidad, 2);
+    assert.equal(body.detalles.find((d) => d.productoId === 5).estado, 'pendiente');
   });
 });
 

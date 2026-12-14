@@ -8,8 +8,8 @@ import { silentLogger } from '../src/utils/logger.js';
  * Levanta la API en un puerto libre con datos en memoria nuevos para cada prueba.
  * Devuelve una función api(método, ruta, cuerpo) que responde { status, body, headers }.
  */
-export async function levantarApi({ repositorios = crearRepositoriosMemoria() } = {}) {
-  const config = readConfig({ NODE_ENV: 'test', DATA_SOURCE: 'memory', LOG_REQUESTS: 'false' });
+export async function levantarApi({ repositorios = crearRepositoriosMemoria(), env = {} } = {}) {
+  const config = readConfig({ NODE_ENV: 'test', DATA_SOURCE: 'memory', LOG_REQUESTS: 'false', ...env });
   const container = await buildContainer(config, { repositorios });
   const app = createApp({
     config,

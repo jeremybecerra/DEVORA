@@ -58,7 +58,7 @@ try {
   if (usuarioApp && usuarioApp !== usuarioAdmin) {
     const [hosts] = await conexion.query('SELECT host FROM mysql.user WHERE user = ?', [usuarioApp]);
     for (const { host } of hosts) {
-      await conexion.query(`GRANT SELECT, INSERT, UPDATE, DELETE, DROP ON \`${BASE}\`.* TO ?@?`, [usuarioApp, host]);
+      await conexion.query(`GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, DROP, ALTER, INDEX, REFERENCES ON \`${BASE}\`.* TO ?@?`, [usuarioApp, host]);
     }
     console.log(hosts.length ? `✔ Permisos sobre ${BASE} para ${usuarioApp}` : `⚠ El usuario ${usuarioApp} no existe; las pruebas usarán ese usuario del .env.`);
   }

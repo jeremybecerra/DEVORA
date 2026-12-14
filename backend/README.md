@@ -22,6 +22,8 @@ Abre `http://localhost:3000/api/salud`. Sin configurar nada arranca con **datos 
 | `npm run dev` | Inicia y se reinicia solo al guardar cambios. |
 | `npm test` | Ejecuta las pruebas automáticas (56 casos). |
 | `npm run db:crear-prueba` | Crea (o recrea) la base de pruebas `devora_test` con el esquema y las migraciones 002 y 003. Pide la clave de root. |
+| `npm run db:cuentas` | Crea o cambia las cuentas del personal (admin, cocina, meseros). Pide cada clave sin mostrarla y guarda solo el hash. |
+| `npm run db:verificar` | Revisa que la base del `.env` esté lista y muestra sus huellas para comparar con el equipo. Solo lee. |
 | `npm run test:mysql` | Corre las pruebas de la API contra MySQL real (`devora_test`, se vacía antes de cada prueba). |
 
 ## Configuración
@@ -42,8 +44,10 @@ Si un valor es inválido (por ejemplo `DATA_SOURCE=mysql` sin `DB_USER`), el ser
 
 ### Usar MySQL
 
+**Piloto y demo:** seguir [docs/guia-devora-piloto.md](docs/guia-devora-piloto.md), la receta única para crear `devora_piloto` desde cero en todas las computadoras del equipo.
+
 1. Crear la base y las tablas con [docs/esquema-mysql.sql](docs/esquema-mysql.sql) (incluye los mismos datos de prueba). Si la base se creó con la versión anterior del esquema, ejecutar además [docs/migraciones/001-version-y-fechas.sql](docs/migraciones/001-version-y-fechas.sql).
-2. **Segundo parcial:** aplicar la migración 002 (Adriana: mesas, meseros, sesiones, estados por plato) y [docs/migraciones/003-ajustes-backend.sql](docs/migraciones/003-ajustes-backend.sql). Sin ellas el servidor no arranca con MySQL y dice qué falta. Crear las cuentas del personal en `usuarios_personal` con hash (`node scripts/hash-clave.js <clave>`).
+2. **Segundo parcial:** aplicar la migración 002 (Adriana: mesas, meseros, sesiones, estados por plato) y [docs/migraciones/003-ajustes-backend.sql](docs/migraciones/003-ajustes-backend.sql). Sin ellas el servidor no arranca con MySQL y dice qué falta. Crear las cuentas del personal con `npm run db:cuentas` (guarda solo el hash).
 3. En `.env`: `DATA_SOURCE=mysql` y los datos `DB_*`.
 4. Pruebas: `npm run db:crear-prueba` (una vez) y `npm run test:mysql`; luego `npm start`.
 

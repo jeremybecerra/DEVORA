@@ -1,95 +1,279 @@
 import { config } from "../../configuracion/Configuracion.js";
 import { CarritoCompras } from "../../dominio/modelos/CarritoCompras.js";
 import { CalculadoraCuenta } from "../../dominio/modelos/CalculadoraCuenta.js";
-import { formatearDinero } from "../../../interfaz/vistas/VistaComensal.js";
-import { obtenerMesaDesdeUrl, validarNombre, validarProductos, validarPedido, validarPago, esperaConfirmacionPagoDemo } from "../../dominio/modelos/Validaciones.js";
-
+import {
+  validarPago,
+  esperaConfirmacionPagoDemo
+} from "../../dominio/modelos/Validaciones.js";
 
 export class ControladorPagos {
-  startPayment() {
-    if (!this.order?.id) return;
+
+  async startPayment() {
+    if (!this.order?.id || this.busy) return;
+
     this.summaryOpen = false;
     this.detailId = null;
+
     if (!this.cart.empty()) {
-      this.view.confirmPay(this.table, this.order, this.cart.items(this.products));
+      this.view.confirmPay(
+        this.table,
+        this.pedidoParaVista(),
+        this.cart.items(this.products)
+      );
       return;
     }
-    this.openPayment();
+
+    await this.openPayment();
   }
 
-  openPayment() {
-    this.checkout = new CalculadoraCuenta(this.order.total);
-    this.view.payment(this.table, this.order, this.checkout, "", false, config.demo);
+  async openPayment() {
+    if (!this.order?.id || this.busy) return;
+
+    this.busy = true;
+
+    try {
+      if (!config.demo) {
+        await this.obtenerCuentaIndividual();
+      }
+
+      const cuenta = this.pedidoParaVista();
+
+      this.checkout = new CalculadoraCuenta(cuenta.total);
+
+      if (!config.demo) {
+        const modalidad = this.guest.modalidadPago;
+
+        if (modalidad === "efectivo") {
+          this.checkout.setMethod("efectivo");
+        }
+
+        if (modalidad === "qr_simulado") {
+          this.checkout.setMethod("qr");
+        }
+      }
+
+      this.view.payment(
+        this.table,
+        cuenta,
+        this.checkout,
+        "",
+        false,
+        config.demo
+      );
+
+    } catch (error) {
+      this.status(
+        error.message || "No se pudo consultar tu cuenta.",
+        true
+      );
+    } finally {
+      this.busy = false;
+    }
   }
 
   async requestPayment() {
-    if (!this.order?.id || !this.checkout?.method || this.checkout.error) return;
+    if (
+      !this.order?.id ||
+      !this.guest?.id ||
+      !this.checkout?.method ||
+      this.checkout.error ||
+      this.busy
+    ) return;
+
     this.busy = true;
-    this.view.payment(this.table, this.order, this.checkout, "", true, config.demo);
+
+    this.view.payment(
+      this.table,
+      this.pedidoParaVista(),
+      this.checkout,
+      "",
+      true,
+      config.demo
+    );
+
     try {
-      this.payment = validarPago(await this.api.requestPayment(this.order.id, this.checkout.method, this.checkout.tip()));
-      this.saveSession();
-      if (this.payment.estado === "pagado") this.finishPayment();
-      else {
-        this.view.pending(this.table, this.payment, config.demo);
-        this.programarConfirmacionDemo();
+      if (config.demo) {
+
+        this.payment = validarPago(
+          await this.api.requestPayment(
+            this.order.id,
+            this.checkout.method,
+            this.checkout.tip()
+          )
+        );
+
+        this.saveSession();
+
+        if (this.payment.estado === "pagado") {
+          this.finishPayment();
+        } else {
+          this.view.pending(
+            this.table,
+            this.payment,
+            true
+          );
+
+          this.programarConfirmacionDemo();
+        }
+
+        return;
       }
+
+      const modalidadPago =
+        this.checkout.method === "qr"
+          ? "qr_simulado"
+          : "efectivo";
+
+      const response =
+        await this.api.actualizarModalidadPago(
+          this.guest.id,
+          modalidadPago
+        );
+
+      if (response?.modalidadPago !== modalidadPago) {
+        throw new Error(
+          "El servidor no confirmó la modalidad seleccionada."
+        );
+      }
+
+      this.guest.modalidadPago = modalidadPago;
+
+      if (this.cuentaIndividual) {
+        this.cuentaIndividual.modalidadPago = modalidadPago;
+      }
+
+      this.payment = null;
+      this.saveSession();
+
+      this.view.payment(
+        this.table,
+        this.pedidoParaVista(),
+        this.checkout,
+        "",
+        false,
+        false
+      );
+
     } catch (error) {
-      this.view.payment(this.table, this.order, this.checkout, error.message || "No se pudo solicitar el pago.", false, config.demo);
-    } finally { this.busy = false; }
+      this.view.payment(
+        this.table,
+        this.pedidoParaVista(),
+        this.checkout,
+        error.message ||
+          "No se pudo registrar la modalidad.",
+        false,
+        config.demo
+      );
+    } finally {
+      this.busy = false;
+    }
   }
 
   async checkPayment() {
-    if (!this.payment?.id || (config.demo && this.payment.metodo === "efectivo")) return;
+    if (!config.demo) {
+      await this.refreshOrder();
+      return;
+    }
+
+    if (!this.payment?.id || this.busy) return;
+
     this.busy = true;
-    this.view.loading("Verificando el pago…");
+
     try {
-      const response = config.demo
-        ? await this.api.confirmDemoPayment(this.payment.id)
-        : await this.api.getPayment(this.payment.id);
-      this.payment = validarPago(response);
+      this.payment = validarPago(
+        await this.api.confirmDemoPayment(
+          this.payment.id
+        )
+      );
+
       this.saveSession();
-      if (this.payment.estado === "pagado") this.finishPayment();
-      else this.view.pending(this.table, this.payment, config.demo, "El pago aún no está confirmado. Puedes verificarlo de nuevo en unos momentos.");
+
+      if (this.payment.estado === "pagado") {
+        this.finishPayment();
+      } else {
+        this.view.pending(
+          this.table,
+          this.payment,
+          true
+        );
+      }
+
     } catch (error) {
-      this.view.pending(this.table, this.payment, config.demo, error.message || "No se pudo verificar el pago.");
-    } finally { this.busy = false; }
+      this.status(error.message, true);
+    } finally {
+      this.busy = false;
+    }
   }
 
   programarConfirmacionDemo() {
     clearTimeout(this.temporizadorPago);
-    if (!config.demo || !["efectivo", "qr"].includes(this.payment?.metodo) || !["pendiente_cobro", "pendiente_pago"].includes(this.payment.estado)) return;
+
+    if (
+      !config.demo ||
+      !["efectivo", "qr"].includes(this.payment?.metodo) ||
+      !["pendiente_cobro", "pendiente_pago"].includes(
+        this.payment.estado
+      )
+    ) return;
+
     const id = this.payment.id;
+
     this.temporizadorPago = setTimeout(async () => {
-      if (this.payment?.id !== id || !["pendiente_cobro", "pendiente_pago"].includes(this.payment.estado)) return;
+      if (this.payment?.id !== id) return;
+
       try {
-        const confirmed = validarPago(await this.api.confirmDemoPayment(id));
+        const confirmed = validarPago(
+          await this.api.confirmDemoPayment(id)
+        );
+
         if (this.payment?.id !== id) return;
+
         this.payment = confirmed;
         this.saveSession();
         this.finishPayment();
+
       } catch {
-        this.view.pending(this.table, this.payment, true, "No se pudo terminar la simulación. Recarga la página para intentarlo de nuevo.");
+        this.view.pending(
+          this.table,
+          this.payment,
+          true,
+          "No se pudo terminar la simulación."
+        );
       }
     }, esperaConfirmacionPagoDemo(this.payment));
   }
 
   finishPayment() {
-    if (this.payment?.estado !== "pagado") return;
+    if (!config.demo || this.payment?.estado !== "pagado") {
+      return;
+    }
+
     clearTimeout(this.temporizadorPago);
+
     const method = this.payment.metodo;
-    if (config.demo) this.api.endSession(this.order?.id, this.payment.id);
+
+    this.api.endSession(
+      this.order?.id,
+      this.payment.id
+    );
+
     this.almacenamiento.borrar();
+
     this.session = {};
     this.cart = new CarritoCompras();
     this.guest = null;
     this.order = null;
     this.payment = null;
     this.checkout = null;
+    this.cuentaIndividual = null;
     this.tableId = null;
+
+    this.api.setToken?.(null);
+
     this.status("");
+
     history.replaceState({}, "", "/");
-    this.view.thankYou(config.demo, method);
+
+    this.view.thankYou(true, method);
   }
 }
-

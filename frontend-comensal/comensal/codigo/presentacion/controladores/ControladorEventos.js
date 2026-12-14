@@ -82,7 +82,7 @@ this.api.setToken?.(this.guest.token);
     if (action === "discard-and-pay") {
       this.cart = new CarritoCompras();
       this.saveSession();
-      this.openPayment();
+      await this.openPayment();
       return;
     }
     if (action === "detail") { this.detailId = button.dataset.id; this.showDetail(); return; }
@@ -115,8 +115,27 @@ this.api.setToken?.(this.guest.token);
     if (action === "confirm") { await this.confirm(); return; }
     if (action === "add-more") { await this.loadMenu(); return; }
     if (action === "start-payment") { this.startPayment(); return; }
-    if (action === "method") { this.checkout?.setMethod(button.dataset.method); this.view.payment(this.table, this.order, this.checkout, "", false, config.demo); this.view.root.querySelector(`[data-method="${button.dataset.method}"]`)?.focus({ preventScroll: true }); return; }
-    if (action === "back-receipt") { this.view.receipt(this.table, this.guest, this.order, config.demo); return; }
+    if (action === "method") {
+      if (!this.checkout) return;
+
+      const metodo = button.dataset.method;
+
+      if (!["efectivo", "qr"].includes(metodo)) return;
+
+      this.checkout.setMethod(metodo);
+
+      this.view.payment(
+        this.table,
+        this.pedidoParaVista(),
+        this.checkout,
+        "",
+        false,
+        config.demo
+      );
+
+      return;
+    }
+    if (action === "back-receipt") { this.view.receipt(this.table, this.guest, this.pedidoParaVista(), config.demo); return; }
     if (action === "pay") { await this.requestPayment(); return; }
     if (action === "check-payment") { await this.checkPayment(); return; }
     if (action === "home") { location.assign("/"); return; }

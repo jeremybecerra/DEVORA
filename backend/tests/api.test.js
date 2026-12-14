@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, beforeEach, describe, it } from 'node:test';
 import { levantarApi, registrarComensal } from './helpers.js';
+import { USAR_MYSQL } from './mysql-prueba.js';
 
 let api;
 let cerrar;
@@ -13,7 +14,7 @@ describe('Salud y rutas', () => {
     const { status, body } = await api('GET', '/api/salud');
     assert.equal(status, 200);
     assert.equal(body.estado, 'ok');
-    assert.equal(body.fuenteDatos, 'memory');
+    assert.equal(body.fuenteDatos, USAR_MYSQL ? 'mysql' : 'memory');
   });
   it('una ruta inexistente responde 404 en JSON', async () => {
     const { status, body } = await api('GET', '/api/no-existe');

@@ -3,12 +3,15 @@ import { readConfig } from '../src/config/env.js';
 import { buildContainer } from '../src/container.js';
 import { crearRepositoriosMemoria } from '../src/repositories/memory/index.js';
 import { silentLogger } from '../src/utils/logger.js';
+import { USAR_MYSQL, repositoriosMysqlLimpios } from './mysql-prueba.js';
 
 /**
  * Levanta la API en un puerto libre con datos en memoria nuevos para cada prueba.
  * Devuelve una función api(método, ruta, cuerpo) que responde { status, body, headers }.
  */
-export async function levantarApi({ repositorios = crearRepositoriosMemoria(), env = {} } = {}) {
+export async function levantarApi({ repositorios, datos, env = {} } = {}) {
+  // Con DEVORA_TEST_DB=mysql las mismas pruebas corren contra MySQL real (base *_test vaciada).
+  if (!repositorios) repositorios = USAR_MYSQL ? await repositoriosMysqlLimpios(datos) : crearRepositoriosMemoria(datos);
   const config = readConfig({ NODE_ENV: 'test', DATA_SOURCE: 'memory', LOG_REQUESTS: 'false', ...env });
   const container = await buildContainer(config, { repositorios });
   const app = createApp({

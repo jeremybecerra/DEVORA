@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import { afterEach, describe, it } from 'node:test';
 import { elegirMesero } from '../src/domain/sesiones.js';
 import { DATOS_INICIALES } from '../src/repositories/memory/datos-iniciales.js';
-import { crearRepositoriosMemoria } from '../src/repositories/memory/index.js';
 import { levantarApi } from './helpers.js';
 
 let api;
@@ -10,7 +9,7 @@ let cerrar;
 afterEach(async () => { await cerrar?.(); cerrar = undefined; });
 
 async function iniciar(datos = DATOS_INICIALES) {
-  ({ api, cerrar } = await levantarApi({ repositorios: crearRepositoriosMemoria(datos) }));
+  ({ api, cerrar } = await levantarApi({ datos }));
 }
 
 async function registrar(mesaId, nombre) {

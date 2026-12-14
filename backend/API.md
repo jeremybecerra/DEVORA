@@ -286,6 +286,7 @@ Token en `Authorization: Bearer <token>` (firmado por el servidor, vence en `AUT
 ```
 → `200` `{ "token": "...", "rol": "cocina", "nombre": "Cocina", "usuarioId": 2, "meseroId": null, "expiraEn": "..." }`
 · `401 NO_AUTENTICADO` con el mismo mensaje si el usuario no existe, la clave no coincide o la cuenta está inactiva.
+· `429 DEMASIADOS_INTENTOS` tras 5 fallos del mismo usuario desde la misma IP, o 20 fallos de cualquier usuario desde una IP, en 15 minutos (`LOGIN_MAX_INTENTOS`, `LOGIN_BLOQUEO_MINUTOS`). Mientras dura el bloqueo responde `429` aunque la clave sea correcta; el encabezado `Retry-After` dice cuántos segundos faltan. Un login correcto borra los fallos de ese usuario.
 
 ### `GET /api/auth/yo`
 Perfil del token (`rol`, `nombre`, `meseroId` o `comensalId`, `expiraEn`). Sin token → `401`.
@@ -293,7 +294,9 @@ Perfil del token (`rol`, `nombre`, `meseroId` o `comensalId`, `expiraEn`). Sin t
 ### Interruptor `AUTH_REQUERIDA`
 - `false` (desarrollo, por defecto): las rutas responden sin token. Si llega un token se valida igual: inválido → `401`; de otro rol → `403 SIN_PERMISO`.
 - `true` (piloto y demo): sin token → `401`; rol incorrecto → `403`.
-- Rutas del comensal sin token siguen funcionando en ambos modos (compatibilidad). Con token de comensal, solo puede actuar sobre sí mismo (`403` si usa otro `comensalId`). **Recomendado para el frontend:** enviar siempre el token.
+- Pedidos con `true`: `POST /api/pedidos`, `GET /api/pedidos/:id` y `POST /api/pedidos/:id/items` exigen el token del comensal (o de admin); sin token → `401`, mesero o cocina → `403`. Así, saber el número de un pedido no basta para verlo ni para pedir a nombre de otro.
+- Siguen abiertos sin token en ambos modos: menú, mesas, `POST /api/comensales` (es donde se obtiene el token) y `GET /api/comensales/:id`.
+- Con token de comensal, solo puede actuar sobre sí mismo (`403` si usa otro `comensalId` o el pedido de otro). **El frontend del comensal debe enviar siempre su token.**
 - En producción con `AUTH_REQUERIDA=true` es obligatorio `AUTH_SECRETO` (≥ 32 caracteres).
 
 ### Cuentas de demostración (solo modo memoria)

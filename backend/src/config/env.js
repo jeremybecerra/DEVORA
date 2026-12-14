@@ -76,6 +76,11 @@ export function readConfig(env = process.env) {
     authSecreto = crypto.randomBytes(32).toString('base64url');
   }
   const tokenHoras = toInt(env.AUTH_TOKEN_HORAS, 12, 'AUTH_TOKEN_HORAS', errors);
+  // Límite de intentos de login: tras LOGIN_MAX_INTENTOS fallos se bloquea LOGIN_BLOQUEO_MINUTOS.
+  const loginMaxIntentos = toInt(env.LOGIN_MAX_INTENTOS, 5, 'LOGIN_MAX_INTENTOS', errors);
+  const loginBloqueoMinutos = toInt(env.LOGIN_BLOQUEO_MINUTOS, 15, 'LOGIN_BLOQUEO_MINUTOS', errors);
+  if (loginMaxIntentos < 1) errors.push('LOGIN_MAX_INTENTOS debe ser al menos 1.');
+  if (loginBloqueoMinutos < 1) errors.push('LOGIN_BLOQUEO_MINUTOS debe ser al menos 1.');
 
   if (errors.length) {
     const error = new Error(`Configuración inválida:\n- ${errors.join('\n- ')}`);
@@ -90,7 +95,10 @@ export function readConfig(env = process.env) {
     corsOrigins,
     logRequests: toBool(env.LOG_REQUESTS, nodeEnv !== 'test'),
     db: Object.freeze(db),
-    auth: Object.freeze({ requerida: authRequerida, secreto: authSecreto, duracionMs: tokenHoras * 3600 * 1000 }),
+    auth: Object.freeze({
+      requerida: authRequerida, secreto: authSecreto, duracionMs: tokenHoras * 3600 * 1000,
+      loginMaxIntentos, loginBloqueoMs: loginBloqueoMinutos * 60 * 1000,
+    }),
     staticDirs: Object.freeze({
       frontend: resolveDir(env.FRONTEND_DIR),
       panel: resolveDir(env.PANEL_DIR),

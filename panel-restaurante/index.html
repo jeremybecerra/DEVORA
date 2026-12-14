@@ -15,15 +15,50 @@
             <a href="/panel/cocina/">Cocina (API)</a>
             <a href="/panel/cocina/?demo=1">Cocina (prueba)</a>
         </nav>
+            <p id="cuenta"></p><button id="salir" hidden type="button">Cerrar sesión</button>
     </header>
-    <main>
+    <form id="login" class="acceso">
+        <h2>Acceso del personal</h2>
+        <label>Usuario <input id="usuario" autocomplete="username" required></label>
+        <label>Clave <input id="clave" type="password" autocomplete="current-password" required></label>
+        <button id="entrar" type="submit">Iniciar sesión</button>
+        <p id="mensajeLogin" role="status"></p>
+    </form>
+    <main id="contenido" hidden>
+        <section class="panel gestion">
+            <h2>Ocupación y asignaciones</h2>
+            <p>Datos de sesiones reales de la API. Mesa completa incluye las mesas en servicio.</p>
+            <div class="indicadores">
+                <article><span>Libres</span><strong id="admin-libres">—</strong></article>
+                <article><span>Ocupadas</span><strong id="admin-ocupadas">—</strong></article>
+                <article><span>Completas / en servicio</span><strong id="admin-completas">—</strong></article>
+                <article><span>Completas sin mesero</span><strong id="admin-sinMesero">—</strong></article>
+            </div>
+            <p id="adminMensaje" role="status"></p>
+            <button id="adminActualizar" type="button">Actualizar ocupación</button>
+            <div class="tabla-contenedor"><table><thead><tr><th>Mesa</th><th>Sesión</th><th>Personas / capacidad</th><th>Mesero</th><th>Pedidos activos</th></tr></thead><tbody id="adminTabla"></tbody></table></div>
+            <h3>Gestionar sesión</h3>
+            <div class="filtros">
+                <label>Mesa con sesión<select id="adminMesa"></select></label>
+                <button id="adminCompletar" type="button">Completar mesa</button>
+                <label>Mesero activo<select id="adminMesero"></select></label>
+                <label>Motivo<input id="adminMotivo" maxlength="120"></label>
+                <button id="adminReasignar" type="button">Asignar / reasignar</button>
+                <button id="adminCerrar" type="button">Cerrar sesión</button>
+            </div>
+            <h3>Historial de asignaciones de la sesión seleccionada</h3>
+            <div class="tabla-contenedor"><table><thead><tr><th>Mesero</th><th>Origen</th><th>Motivo</th><th>Estado</th><th>Asignada</th><th>Finalizada</th></tr></thead><tbody id="adminHistorial"></tbody></table></div>
+            <h3>Cancelar pedido</h3>
+            <div class="filtros"><label>Número de pedido<input id="adminPedido" type="number" min="1" step="1"></label><button id="adminCancelar" type="button">Cancelar pedido pendiente</button></div>
+            <p class="ayuda">El backend valida los permisos, las transiciones y el cierre de sesiones. No se puede cancelar un pedido que cocina ya empezó.</p>
+        </section>
         <h2>Resumen de pedidos</h2>
         <p>Indicadores de todos los pedidos devueltos por la API.</p>
         <section class="indicadores" aria-label="Resumen general">
             <article><span>Pedidos activos</span><strong id="activos">—</strong></article>
             <article><span>Mesas con pedidos activos</span><strong id="mesasActivas">—</strong></article>
             <article><span>En preparación</span><strong id="preparando">—</strong></article>
-            <article><span>Listos</span><strong id="listos">—</strong></article>
+            <article><span>Listos para entrega (incluye recogidos)</span><strong id="listos">—</strong></article>
         </section>
         <section class="panel">
             <h2>Pedidos registrados</h2>
@@ -62,7 +97,13 @@
     </main>
     <script type="module">
         import { iniciarPanel } from "./js/app.js";
-        iniciarPanel({ intervaloMs: 5000 });
+        import { prepararAcceso } from "./js/sesion.js";
+        import { iniciarAdmin } from "./js/admin.js";
+        prepararAcceso({ roles: ["admin"], iniciarVista: async fetcher => {
+            const admin = iniciarAdmin({ fetcher });
+            const detenerPanel = await iniciarPanel({ fetcher, intervaloMs: 5000 });
+            return () => { admin.detener(); detenerPanel(); };
+        } });
     </script>
 </body>
 </html>

@@ -14,10 +14,18 @@
             <a href="/panel/cocina/">Cocina (API)</a>
             <a href="/panel/cocina/?demo=1">Cocina (prueba)</a>
         </nav>
-        <button id="actualizar" type="button">Actualizar cola</button>
+        <p id="cuenta"></p><button id="salir" hidden type="button">Cerrar sesión</button>
     </header>
-    <main>
-        <p id="modo" class="modo">API real · contrato provisional, integración pendiente.</p>
+    <form id="login" class="acceso">
+        <h2>Acceso del personal</h2>
+        <label>Usuario <input id="usuario" autocomplete="username" required></label>
+        <label>Clave <input id="clave" type="password" autocomplete="current-password" required></label>
+        <button id="entrar" type="submit">Iniciar sesión</button>
+        <p id="mensajeLogin" role="status"></p>
+    </form>
+    <main id="contenido" hidden>
+        <button id="actualizar" type="button">Actualizar cola</button>
+        <p id="modo" class="modo">API del segundo parcial · datos del servidor.</p>
         <p id="mensaje" role="status" aria-live="polite">Cargando cola...</p>
         <p class="ayuda">Unidades por estado · actualización cada 5 segundos · más antiguos primero dentro de cada grupo.</p>
         <div class="columnas">
@@ -32,12 +40,17 @@
         import { crearApiDemo } from "./js/demo.js";
         import { INTERVALO_MS } from "./js/config.js";
 
+        import { prepararAcceso } from "../js/sesion.js";
         const demo = new URLSearchParams(location.search).get("demo") === "1";
         if (demo) {
             document.getElementById("modo").textContent = "MODO DE PRUEBA · Datos simulados, sin API ni MySQL. Se reinicia al recargar.";
+            document.getElementById("login").hidden = true;
+            document.getElementById("contenido").hidden = false;
+            iniciarCocina({ api: crearApiDemo(), intervaloMs: INTERVALO_MS });
+        } else {
+            prepararAcceso({ roles: ["cocina", "admin"], iniciarVista: fetcher =>
+                iniciarCocina({ api: crearApiCocina(fetcher), intervaloMs: INTERVALO_MS }) });
         }
-        const api = demo ? crearApiDemo() : crearApiCocina();
-        iniciarCocina({ api, intervaloMs: INTERVALO_MS });
     </script>
 </body>
 </html>

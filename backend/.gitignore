@@ -3,3 +3,5 @@ node_modules/
 *.log
 coverage/
 .DS_Store
+# Archivos locales con claves (cuentas del personal): nunca al repositorio
+*.local.json

@@ -1,5 +1,8 @@
-// Prueba de caja negra local. Solo cuentas DEMO en memoria; no imprime tokens ni modifica pedidos.
+// Prueba de caja negra local. No imprime claves ni tokens ni modifica pedidos.
 import assert from 'node:assert/strict';
+import { existsSync, readFileSync } from 'node:fs';
+import { parseEnv } from 'node:util';
+import { fileURLToPath } from 'node:url';
 const base = 'http://localhost:3001/api';
 async function solicitar(ruta, opciones = {}) {
     return fetch(base + ruta, { ...opciones, redirect: 'error', signal: AbortSignal.timeout(5000) });
@@ -22,17 +25,42 @@ async function login(usuario, clave, rol) {
     return datos.token;
 }
 try {
+    const argumentos = process.argv.slice(2);
+    if (argumentos.length > 1 || (argumentos.length === 1 && argumentos[0] !== '--mysql')) {
+        throw new Error('Uso: node scripts/verificar-permisos.mjs [--mysql]');
+    }
+    const fuenteDatos = argumentos[0] === '--mysql' ? 'mysql' : 'memory';
+    let cuentas = {
+        cocina: { usuario: 'cocina', clave: 'demo-cocina' },
+        admin: { usuario: 'admin', clave: 'demo-admin' },
+        mesero: { usuario: 'mesero.a', clave: 'demo-mesero' }
+    };
+    if (fuenteDatos === 'mysql') {
+        const archivoEnv = fileURLToPath(new URL('../backend/.env', import.meta.url));
+        const configuracion = {
+            ...(existsSync(archivoEnv) ? parseEnv(readFileSync(archivoEnv, 'utf8')) : {}),
+            ...process.env
+        };
+        cuentas = {};
+        for (const rol of ['cocina', 'admin', 'mesero']) {
+            const prefijo = `PILOTO_${rol.toUpperCase()}`;
+            const usuario = configuracion[`${prefijo}_USUARIO`];
+            const clave = configuracion[`${prefijo}_CLAVE`];
+            if (!usuario || !clave) throw new Error(`Faltan ${prefijo}_USUARIO y/o ${prefijo}_CLAVE en backend/.env o en la terminal.`);
+            cuentas[rol] = { usuario, clave };
+        }
+    }
     const salud = await solicitar('/salud');
     assert.equal(salud.status, 200, 'Servidor no disponible');
     const datosSalud = await salud.json();
-    assert.equal(datosSalud.fuenteDatos, 'memory', 'Este script solo se ejecuta con datos en memoria');
-    console.log('Servidor disponible en memoria.');
+    assert.equal(datosSalud.fuenteDatos, fuenteDatos, 'El servidor no utiliza la fuente de datos solicitada');
+    console.log(`Servidor disponible en modo ${fuenteDatos}.`);
     await verificar('/admin/mesas', 401);
     await verificar('/cocina/cola', 401);
     await verificar('/pedidos', 401);
-    const cocina = await login('cocina', 'demo-cocina', 'cocina');
-    const admin = await login('admin', 'demo-admin', 'admin');
-    const mesero = await login('mesero.a', 'demo-mesero', 'mesero');
+    const cocina = await login(cuentas.cocina.usuario, cuentas.cocina.clave, 'cocina');
+    const admin = await login(cuentas.admin.usuario, cuentas.admin.clave, 'admin');
+    const mesero = await login(cuentas.mesero.usuario, cuentas.mesero.clave, 'mesero');
     console.log('Rol cocina:');
     await verificar('/cocina/cola', 200, cocina);
     await verificar('/admin/mesas', 403, cocina);

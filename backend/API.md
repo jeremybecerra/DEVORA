@@ -177,7 +177,6 @@ Detalles en `pendiente`, `en_preparacion` o `listo`, del más antiguo al más nu
 { "estado": "en_preparacion" }
 ```
 Responde la línea actualizada. Solo `pendiente → en_preparacion → listo`; otro paso → `409 TRANSICION_INVALIDA`; otro valor → `400`. Repetir el estado actual responde `200` sin cambios (idempotente).
-Con `DATA_SOURCE=mysql` responde `501` hasta aplicar la migración 002.
 
 ## Sesiones de mesa y meseros (segundo parcial)
 
@@ -204,7 +203,7 @@ Formato de una sesión:
 | `GET /api/sesiones/:id/asignaciones` | Historial: `[{ id, meseroId, meseroNombre, origen: automatica\|manual, motivo, estado: activa\|finalizada, asignadaEn, finalizadaEn }]` | `404` |
 | `PATCH /api/sesiones/:id/cerrar` | Cierra la sesión y libera al mesero | `409 PEDIDOS_PENDIENTES` si hay platos sin entregar ni cancelar |
 
-Requieren rol `admin` (ver «Login y permisos»). Con `DATA_SOURCE=mysql` estas rutas responden `501` hasta la migración 002 (el comensal se sigue registrando, sin sesión).
+Requieren rol `admin` (ver «Login y permisos»).
 
 ## Fuera del alcance del primer incremento
 
@@ -269,7 +268,6 @@ La ven el propio comensal, el mesero de su mesa y el admin (otros → `403`).
 ### `PATCH /api/comensales/:id/modalidad-pago`
 `{ "modalidadPago": "efectivo" }` (`sin_definir`, `efectivo`, `qr_simulado`) → `{ comensalId, modalidadPago, "simulado": true }`. Solo el propio comensal (o admin). Después de que el mesero registró el pago simulado → `409 PAGO_REGISTRADO`.
 
-Con `DATA_SOURCE=mysql` estas rutas responden `501` hasta la migración 002.
 
 ## Login y permisos (segundo parcial)
 
@@ -300,4 +298,4 @@ Perfil del token (`rol`, `nombre`, `meseroId` o `comensalId`, `expiraEn`). Sin t
 
 ### Cuentas de demostración (solo modo memoria)
 `admin / demo-admin`, `cocina / demo-cocina`, `mesero.a`, `mesero.b`, `mesero.c` / `demo-mesero`. No son contraseñas reales.
-Para MySQL, el hash de cada clave se genera con `node scripts/hash-clave.js <clave>` (tabla `usuarios_personal`). Con MySQL el login responde `501` hasta la migración 002.
+Para MySQL, el hash de cada clave se genera con `node scripts/hash-clave.js <clave>` (tabla `usuarios_personal`).

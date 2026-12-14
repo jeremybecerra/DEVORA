@@ -1,8 +1,8 @@
 export const config = Object.freeze({
 
-  baseUrl:
+    baseUrl:
     globalThis.window?.DEVORA_API_BASE_URL ||
-    "http://localhost:3000/api",
+    `http://${globalThis.window?.location.hostname || "localhost"}:3000/api`,
 
   intervaloActualizacion: 5000,
 

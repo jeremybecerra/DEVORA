@@ -95,7 +95,7 @@ const servidor = http.createServer(
     }
 );
 
-servidor.listen(4175, "127.0.0.1", () => {
+servidor.listen(4175, "0.0.0.0", () => {
 
     console.log(
         "DEVORA Mesero: http://localhost:4175"

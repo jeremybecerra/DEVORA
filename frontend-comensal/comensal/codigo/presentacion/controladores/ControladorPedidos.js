@@ -64,12 +64,13 @@ export class ControladorPedidos {
     };
   }
 
-  async confirm() {
+ async confirm() {
     if (this.busy) return;
 
     const items = this.cart.items(this.products).map(
       ({ productoId, cantidad }) => ({ productoId, cantidad })
     );
+
     if (!items.length) {
       this.showMenu("Agrega al menos un producto antes de confirmar.");
       return;
@@ -80,6 +81,7 @@ export class ControladorPedidos {
 
     try {
       let response;
+
       if (config.demo) {
         // El adaptador simulado mantiene su comportamiento anterior.
         response = this.order
@@ -92,23 +94,48 @@ export class ControladorPedidos {
           orderId: this.order?.id,
           items
         });
+
         this.operacionPedidoPendiente = operacion;
-        // Guardar ANTES del envío para que un reintento o una recarga conserve la clave.
+
+        // Guardar ANTES del envío para conservar la clave.
         this.saveSession();
 
         if (operacion.tipo === "agregar") {
           try {
-            response = await this.api.addItems(operacion.orderId, operacion.items, operacion.clave);
+            response = await this.api.addItems(
+              operacion.orderId,
+              operacion.items,
+              operacion.clave
+            );
           } catch (error) {
             if (error.codigo !== "PEDIDO_CERRADO") throw error;
-            // El servidor rechazó el agregado. Crear es una operación distinta.
-            operacion = { ...operacion, tipo: "crear", orderId: null, clave: generarClavePedido() };
+
+            // El servidor rechazó el agregado.
+            // Crear es una operación distinta.
+            operacion = {
+              ...operacion,
+              tipo: "crear",
+              orderId: null,
+              clave: generarClavePedido()
+            };
+
             this.operacionPedidoPendiente = operacion;
             this.saveSession();
-            response = await this.api.createOrder(operacion.mesaId, operacion.comensalId, operacion.items, operacion.clave);
+
+            response = await this.api.createOrder(
+              operacion.mesaId,
+              operacion.comensalId,
+              operacion.items,
+              operacion.clave
+            );
           }
         } else {
-          response = await this.api.createOrder(operacion.mesaId, operacion.comensalId, operacion.items, operacion.clave);
+          response = await this.api.createOrder(
+            operacion.mesaId,
+            operacion.comensalId,
+            operacion.items,
+            operacion.clave
+          );
         }
       }
 
@@ -118,10 +145,24 @@ export class ControladorPedidos {
       this.summaryOpen = false;
       this.operacionPedidoPendiente = null;
       this.saveSession();
+
     } catch (error) {
+
+      // Liberar la operación cuando el servidor rechaza el pedido.
+      // Permite corregir el carrito y realizar una nueva confirmación.
+      if ([400, 404, 409, 422].includes(error.status)) {
+        this.operacionPedidoPendiente = null;
+        this.saveSession();
+      }
+
       this.busy = false;
-      this.showMenu(error.message || "No se pudo registrar el pedido.");
+
+      this.showMenu(
+        error.message || "No se pudo registrar el pedido."
+      );
+
       return;
+
     } finally {
       this.busy = false;
     }
@@ -130,10 +171,19 @@ export class ControladorPedidos {
       await this.obtenerCuentaIndividual();
     } catch {
       this.cuentaIndividual = null;
-      this.status("Pedido registrado. No se pudo actualizar el consumo acumulado.", true);
+
+      this.status(
+        "Pedido registrado. No se pudo actualizar el consumo acumulado.",
+        true
+      );
     }
 
-    this.view.receipt(this.table, this.guest, this.pedidoParaVista(), config.demo);
+    this.view.receipt(
+      this.table,
+      this.guest,
+      this.pedidoParaVista(),
+      config.demo
+    );
   }
 
   async callWaiter(button) {

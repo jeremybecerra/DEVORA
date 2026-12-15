@@ -18,7 +18,7 @@ export function crearPedidoController({ pedidoService }) {
     },
     async agregarItems(req, res) {
       verificarComensalPropio(req.usuario, (await pedidoService.obtener(req.params.id)).comensalId);
-      res.json(await pedidoService.agregarItems(req.params.id, req.body));
+      res.json(await pedidoService.agregarItems(req.params.id, req.body, { claveIdempotencia: req.get('Idempotency-Key') }));
     },
     async cambiarEstado(req, res) {
       res.json(await pedidoService.cambiarEstado(req.params.id, req.body));

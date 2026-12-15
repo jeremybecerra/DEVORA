@@ -38,6 +38,22 @@ function resolveDir(value) {
  * Lee y valida la configuración. Si algo está mal, falla al arrancar con un mensaje claro
  * en lugar de fallar más tarde con un error confuso.
  */
+/**
+ * Revisa la configuración antes de un piloto o demo (NODE_ENV=production o AUTH_REQUERIDA=true) y
+ * devuelve avisos de lo que quedó inseguro. No impide arrancar: el servidor los muestra al iniciar.
+ */
+export function avisosDeSeguridad(config) {
+  const piloto = config.env === 'production' || config.auth.requerida;
+  if (!piloto) return [];
+  const avisos = [];
+  if (!config.auth.requerida) avisos.push('AUTH_REQUERIDA=false en producción: cualquiera puede usar las rutas del personal sin iniciar sesión.');
+  if (!config.auth.secretoFijo) avisos.push('Sin AUTH_SECRETO fijo: todas las sesiones se cierran cada vez que el servidor se reinicia.');
+  if (config.corsOrigins.includes('*')) avisos.push('CORS_ORIGINS=*: cualquier página web puede llamar a la API. Pon las direcciones reales del frontend.');
+  if (config.dataSource === 'memory') avisos.push('DATA_SOURCE=memory: los pedidos se pierden al reiniciar y las cuentas son las de demostración.');
+  if (config.dataSource === 'mysql' && config.db.user === 'root') avisos.push('DB_USER=root: el backend debería usar un usuario con permisos mínimos (devora_app).');
+  return avisos;
+}
+
 export function readConfig(env = process.env) {
   const errors = [];
 
@@ -69,6 +85,7 @@ export function readConfig(env = process.env) {
   // llamadas sin token para no bloquear a quien conecta su vista; un token recibido se valida igual.
   const authRequerida = toBool(env.AUTH_REQUERIDA, false);
   let authSecreto = env.AUTH_SECRETO || '';
+  const secretoFijo = Boolean(authSecreto);
   if (authSecreto && authSecreto.length < 32) errors.push('AUTH_SECRETO debe tener al menos 32 caracteres.');
   if (!authSecreto) {
     if (nodeEnv === 'production' && authRequerida) errors.push('AUTH_SECRETO es obligatorio en producción con AUTH_REQUERIDA=true.');
@@ -96,7 +113,7 @@ export function readConfig(env = process.env) {
     logRequests: toBool(env.LOG_REQUESTS, nodeEnv !== 'test'),
     db: Object.freeze(db),
     auth: Object.freeze({
-      requerida: authRequerida, secreto: authSecreto, duracionMs: tokenHoras * 3600 * 1000,
+      requerida: authRequerida, secreto: authSecreto, secretoFijo, duracionMs: tokenHoras * 3600 * 1000,
       loginMaxIntentos, loginBloqueoMs: loginBloqueoMinutos * 60 * 1000,
     }),
     staticDirs: Object.freeze({

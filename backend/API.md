@@ -149,6 +149,8 @@ Agrega productos a un pedido existente; si el producto ya estaba, suma la cantid
 ```
 `409 PEDIDO_CERRADO` si el pedido ya está `listo`, `entregado` o `cancelado`.
 
+**Reintentos seguros:** acepta el encabezado `Idempotency-Key` (igual que `POST /api/pedidos`). Si el celular reenvía la misma solicitud con la misma clave (doble toque o corte de red), responde lo mismo que la primera vez y no vuelve a sumar. Si la primera falló, el reintento se procesa de nuevo. Las claves de este endpoint se recuerdan 10 minutos en memoria. **Recomendado para el frontend:** generar una clave nueva por cada acción del usuario (por ejemplo `crypto.randomUUID()`) y reutilizarla solo al reintentar esa misma acción.
+
 ### `PATCH /api/pedidos/:id/estado` → `200`
 Para el panel del restaurante.
 ```json

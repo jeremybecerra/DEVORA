@@ -3,7 +3,7 @@ import { describe, it } from 'node:test';
 import { ValidationError } from '../src/domain/errors.js';
 import { lineSubtotal, sumAmounts, toCents } from '../src/domain/money.js';
 import { parseItems, parseMesaId, parseNombre, parsePositiveId } from '../src/domain/validators.js';
-import { readConfig } from '../src/config/env.js';
+import { avisosDeSeguridad, readConfig } from '../src/config/env.js';
 
 describe('Montos en centavos', () => {
   it('suma sin errores de punto flotante', () => {
@@ -63,6 +63,17 @@ describe('Configuración', () => {
   });
   it('falla al arrancar si MySQL no tiene credenciales', () => {
     assert.throws(() => readConfig({ DATA_SOURCE: 'mysql' }), /DB_USER es obligatorio/);
+  });
+  it('avisa al arrancar el piloto con configuración insegura, y no en desarrollo', () => {
+    assert.deepEqual(avisosDeSeguridad(readConfig({})), []);
+    const inseguro = avisosDeSeguridad(readConfig({ NODE_ENV: 'production', AUTH_SECRETO: 'x'.repeat(40) }));
+    assert.equal(inseguro.length, 3); // AUTH_REQUERIDA=false, CORS *, memoria
+    const piloto = readConfig({
+      NODE_ENV: 'production', AUTH_REQUERIDA: 'true', AUTH_SECRETO: 'x'.repeat(40), CORS_ORIGINS: 'https://devora.example',
+      DATA_SOURCE: 'mysql', DB_USER: 'devora_app', DB_NAME: 'devora_piloto',
+    });
+    assert.deepEqual(avisosDeSeguridad(piloto), []);
+    assert.match(avisosDeSeguridad(readConfig({ AUTH_REQUERIDA: 'true' })).join(' '), /AUTH_SECRETO fijo/);
   });
   it('rechaza una fuente de datos desconocida', () => {
     assert.throws(() => readConfig({ DATA_SOURCE: 'excel' }), /DATA_SOURCE/);

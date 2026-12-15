@@ -1,5 +1,5 @@
 import { createApp } from './app.js';
-import { loadEnvFile, readConfig } from './config/env.js';
+import { avisosDeSeguridad, loadEnvFile, readConfig } from './config/env.js';
 import { buildContainer } from './container.js';
 import { logger } from './utils/logger.js';
 
@@ -9,6 +9,7 @@ let apagar = null;
 async function main() {
   loadEnvFile();
   const config = readConfig();
+  for (const aviso of avisosDeSeguridad(config)) logger.warn(aviso);
   const container = await buildContainer(config);
   const app = createApp({
     config,

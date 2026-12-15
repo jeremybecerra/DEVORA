@@ -43,6 +43,7 @@ try {
         throw new Error('Uso: node scripts/iniciar-piloto.mjs [--mysql]');
     }
     const fuenteDatos = argumentos[0] === '--mysql' ? 'mysql' : 'memory';
+    let origenesCors = '*'; // Solo el ensayo en memoria conserva el modo abierto.
     if (fuenteDatos === 'mysql') {
         const archivoEnv = path.join(backend, '.env');
         const configuracion = {
@@ -56,6 +57,19 @@ try {
         if (!configuracion.DB_USER || configuracion.DB_USER.toLowerCase() === 'root') {
             throw new Error('Configura DB_USER con el usuario de aplicación del piloto (no root).');
         }
+        // En MySQL se permiten exclusivamente los orígenes configurados para el piloto.
+        const origenes = (configuracion.CORS_ORIGINS || '').split(',').map(origen => origen.trim()).filter(Boolean);
+        if (!origenes.length || origenes.includes('*')) {
+            throw new Error('Configura CORS_ORIGINS con orígenes explícitos del piloto, sin *. Ejemplo: http://localhost:3001,http://localhost:4175');
+        }
+        for (const origen of origenes) {
+            let url;
+            try { url = new URL(origen); } catch { throw new Error('CORS_ORIGINS contiene un origen inválido.'); }
+            if (!['http:', 'https:'].includes(url.protocol) || url.origin !== origen) {
+                throw new Error('CORS_ORIGINS debe contener orígenes HTTP(S) sin rutas ni barra final.');
+            }
+        }
+        origenesCors = origenes.join(',');
         if (!configuracion.AUTH_SECRETO) {
             console.warn('Aviso: sin AUTH_SECRETO fijo se invalidarán los tokens al reiniciar; los datos MySQL permanecen si el backend los guarda correctamente.');
         }
@@ -69,7 +83,7 @@ try {
         iniciar(backend, 'src/server.js', {
             NODE_ENV: 'development', DATA_SOURCE: fuenteDatos, PORT: '3001',
             AUTH_REQUERIDA: 'true', FRONTEND_DIR: '../frontend-comensal/comensal',
-            PANEL_DIR: '../panel-restaurante', CORS_ORIGINS: '*'
+            PANEL_DIR: '../panel-restaurante', CORS_ORIGINS: origenesCors
         });
         iniciar(mesero, 'dev-server.mjs', { PORT: '4175' });
         console.log(fuenteDatos === 'mysql'

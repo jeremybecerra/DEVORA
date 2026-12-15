@@ -45,7 +45,15 @@ export function validarPedido(data) {
     if (!String(item.nombre || "").trim() || !Number.isSafeInteger(Number(item.cantidad)) || Number(item.cantidad) <= 0 || !Number.isFinite(Number(item.precio)) || Number(item.precio) < 0 || !Number.isFinite(Number(item.subtotal)) || Number(item.subtotal) < 0) {
       throw new Error("El servidor respondió con un detalle de pedido incompleto. Consulta al restaurante antes de volver a enviarlo.");
     }
-    return { nombre: item.nombre, cantidad: Number(item.cantidad), precio: Number(item.precio), subtotal: Number(item.subtotal) };
+    return {
+      detalleId: item.detalleId,
+      productoId: item.productoId,
+      nombre: item.nombre,
+      cantidad: Number(item.cantidad),
+      precio: Number(item.precio),
+      subtotal: Number(item.subtotal),
+      estado: item.estado,
+    };
   });
   return { ...data, total: Number(data.total), detalles: details };
 }

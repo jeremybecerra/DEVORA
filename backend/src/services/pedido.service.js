@@ -6,6 +6,8 @@ import {
   parseEstadoPedido, parseIdempotencyKey, parseItems, parseMesaId, parsePositiveId, requireBody,
 } from '../domain/validators.js';
 
+const AGREGADO_TTL_MS = 10 * 60 * 1000;
+
 /** Reglas de negocio de los pedidos individuales: crear, consultar, ampliar y cambiar de estado. */
 export class PedidoService {
   /**
@@ -20,6 +22,8 @@ export class PedidoService {
     this.mesaService = mesaService;
     this.comensalService = comensalService;
     this.productoService = productoService;
+    // Agregados recientes por Idempotency-Key: un reintento por mala señal no suma dos veces.
+    this.agregadosRecientes = new Map();
   }
 
   /**
@@ -62,7 +66,8 @@ export class PedidoService {
       total: sumAmounts(detalles.map((detalle) => detalle.subtotal)),
       claveIdempotencia,
     });
-    return { pedido, creado: true };
+    // yaExistia: dos envíos simultáneos con la misma clave; el repositorio devolvió el del otro.
+    return { pedido, creado: pedido.yaExistia !== true };
   }
 
   async obtener(id) {
@@ -87,13 +92,31 @@ export class PedidoService {
    * Si otra solicitud modificó el pedido al mismo tiempo, se vuelve a leer y se reintenta,
    * así ningún producto agregado se pierde.
    */
-  async agregarItems(id, body) {
+  /**
+   * Agrega productos a un pedido pendiente. Con Idempotency-Key, repetir la misma solicitud
+   * (doble toque o reintento tras un corte de red) devuelve el resultado de la primera sin volver
+   * a sumar. Las claves se recuerdan AGREGADO_TTL_MS en memoria (no sobreviven a un reinicio).
+   */
+  async agregarItems(id, body, { claveIdempotencia: claveRecibida } = {}) {
     const pedidoId = parsePositiveId(id, 'id', 'el pedido');
     const items = parseItems(requireBody(body).items);
-    return this.#conReintentos(async () => {
+    const clave = parseIdempotencyKey(claveRecibida);
+    const agregar = () => this.#conReintentos(async () => {
       const pedido = await this.obtener(pedidoId);
       return this.#aplicarItems(pedido, items);
     });
+    if (!clave) return agregar();
+
+    const ahora = Date.now();
+    for (const [k, registro] of this.agregadosRecientes) if (registro.expira <= ahora) this.agregadosRecientes.delete(k);
+    const llave = `${pedidoId}:${clave}`;
+    const previo = this.agregadosRecientes.get(llave);
+    if (previo) return previo.resultado;
+    // Se guarda la promesa en seguida: dos reintentos simultáneos esperan la misma operación.
+    const resultado = agregar();
+    this.agregadosRecientes.set(llave, { resultado, expira: ahora + AGREGADO_TTL_MS });
+    resultado.catch(() => this.agregadosRecientes.delete(llave)); // si falló, se puede reintentar
+    return resultado;
   }
 
   async #aplicarItems(pedido, items) {

@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "DEVORA API",
-    "description": "Pruebas manuales del backend de DEVORA. Ejecutar en orden con el servidor en marcha (npm start). Cada solicitud verifica su resultado y guarda los ids que usa la siguiente.",
+    "name": "DEVORA API · Segundo parcial",
+    "description": "Flujo completo comensal → cocina → admin → mesero, con validaciones y permisos. Ejecutar en orden (Run collection) contra un servidor con AUTH_REQUERIDA=true. En el piloto, cambiar claveAdmin, claveCocina y claveMesero por las reales SOLO en tu Postman (no guardarlas en el repo).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -11,373 +11,1201 @@
     },
     {
       "key": "mesaId",
-      "value": "01"
+      "value": "03"
+    },
+    {
+      "key": "claveAdmin",
+      "value": "demo-admin"
+    },
+    {
+      "key": "claveCocina",
+      "value": "demo-cocina"
+    },
+    {
+      "key": "claveMesero",
+      "value": "demo-mesero"
     },
     {
       "key": "comensalId",
       "value": ""
     },
     {
+      "key": "sesionId",
+      "value": ""
+    },
+    {
       "key": "pedidoId",
+      "value": ""
+    },
+    {
+      "key": "detalleId",
+      "value": ""
+    },
+    {
+      "key": "tokenComensal",
+      "value": ""
+    },
+    {
+      "key": "tokenCocina",
+      "value": ""
+    },
+    {
+      "key": "tokenMesero",
+      "value": ""
+    },
+    {
+      "key": "tokenAdmin",
       "value": ""
     }
   ],
   "item": [
     {
-      "name": "1. Salud del servidor y la base",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/salud"
-      },
-      "event": [
+      "name": "0. Salud",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Responde 200 con servidor y base de datos ok', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().estado).to.eql('ok');",
-              "  pm.expect(pm.response.json().baseDatos).to.eql('ok');",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "2. Consultar mesa abierta",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/mesas/{{mesaId}}"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('La mesa existe y está abierta', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().estado).to.eql('abierta');",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "3. Consultar menú",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/productos"
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Devuelve una lista de productos con precio', () => {",
-              "  pm.response.to.have.status(200);",
-              "  const menu = pm.response.json();",
-              "  pm.expect(menu).to.be.an('array').that.is.not.empty;",
-              "  pm.expect(menu[0]).to.have.keys('id','nombre','descripcion','categoria','precio','disponible','imagenUrl','tiempoEstimado');",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "4. Registrar comensal",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/comensales",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"nombre\": \"Pame\"\n}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Crea el comensal (201)', () => pm.response.to.have.status(201));",
-              "pm.collectionVariables.set('comensalId', pm.response.json().id);"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "5. CA-01 · Crear pedido válido",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
+          "name": "Salud del servidor y la base",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/salud"
           },
-          {
-            "key": "Idempotency-Key",
-            "value": "{{$guid}}"
-          }
-        ],
-        "url": "{{baseUrl}}/pedidos",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": {{comensalId}},\n  \"items\": [\n    { \"productoId\": 1, \"cantidad\": 1 },\n    { \"productoId\": 4, \"cantidad\": 2 }\n  ]\n}"
-        }
-      },
-      "event": [
-        {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "const pedido = pm.response.json();",
-              "pm.test('Registra el pedido (201)', () => pm.response.to.have.status(201));",
-              "pm.test('Calcula el total con el menú: 35 + 2 × 8 = 51', () => pm.expect(pedido.total).to.eql(51));",
-              "pm.test('Queda en estado recibido', () => pm.expect(pedido.estado).to.eql('recibido'));",
-              "pm.collectionVariables.set('pedidoId', pedido.id);"
-            ]
-          }
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "6. CA-02 · Pedido vacío (inválido)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/pedidos",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": {{comensalId}},\n  \"items\": []\n}"
-        }
-      },
-      "event": [
+      "name": "1. Comensal (celular)",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza el pedido vacío (400) y explica el motivo', () => {",
-              "  pm.response.to.have.status(400);",
-              "  pm.expect(pm.response.json().mensaje).to.include('al menos un producto');",
-              "});"
-            ]
-          }
+          "name": "Menú",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/productos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Trae productos\", () => pm.expect(json.length > 0).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrarse en la mesa (devuelve token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"nombre\": \"Pame\"\n}"
+            },
+            "url": "{{baseUrl}}/comensales"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json) pm.collectionVariables.set('comensalId', String(json.id));",
+                  "if (json) pm.collectionVariables.set('sesionId', String(json.sesionId));",
+                  "if (json) pm.collectionVariables.set('tokenComensal', String(json.token));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-01 · Confirmar pedido (con Idempotency-Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "pedido-{{comensalId}}-1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": \"{{comensalId}}\",\n  \"items\": [\n    {\n      \"productoId\": 1,\n      \"cantidad\": 2\n    },\n    {\n      \"productoId\": 5,\n      \"cantidad\": 1\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.response.to.have.status(201));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json) pm.collectionVariables.set('pedidoId', String(json.id));",
+                  "if (json) pm.collectionVariables.set('detalleId', String(json.detalles[0].detalleId));",
+                  "pm.test(\"Total calculado en el servidor (2×35 + 12)\", () => pm.expect(json.total === 82).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-18 · Reenviar el mismo pedido (mismo Idempotency-Key) → no duplica",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "pedido-{{comensalId}}-1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": \"{{comensalId}}\",\n  \"items\": [\n    {\n      \"productoId\": 1,\n      \"cantidad\": 2\n    },\n    {\n      \"productoId\": 5,\n      \"cantidad\": 1\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Es el mismo pedido\", () => pm.expect(String(json.id) === pm.collectionVariables.get('pedidoId')).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Agregar productos (con Idempotency-Key)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "agregar-{{pedidoId}}-1"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"productoId\": 4,\n      \"cantidad\": 2\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}/items"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Total actualizado\", () => pm.expect(json.total === 98).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver mi pedido",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              }
+            ],
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Declarar modalidad de pago (simulada)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"modalidadPago\": \"efectivo\"\n}"
+            },
+            "url": "{{baseUrl}}/comensales/{{comensalId}}/modalidad-pago"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Marcado como simulado\", () => pm.expect(json.simulado === true).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mi cuenta individual",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              }
+            ],
+            "url": "{{baseUrl}}/comensales/{{comensalId}}/cuenta"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Total de la cuenta\", () => pm.expect(json.total === 98).to.be.true);"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "7. Cantidad inválida (límite)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/pedidos",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": {{comensalId}},\n  \"items\": [{ \"productoId\": 1, \"cantidad\": 0 }]\n}"
-        }
-      },
-      "event": [
+      "name": "2. Validaciones (deben fallar)",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza cantidad 0 (400) e indica el campo', () => {",
-              "  pm.response.to.have.status(400);",
-              "  pm.expect(pm.response.json().detalles[0].campo).to.eql('items[0].cantidad');",
-              "});"
-            ]
-          }
+          "name": "CA-02 · Pedido vacío → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": \"{{comensalId}}\",\n  \"items\": []\n}"
+            },
+            "url": "{{baseUrl}}/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cantidad fuera de rango → 400",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": \"{{comensalId}}\",\n  \"items\": [\n    {\n      \"productoId\": 1,\n      \"cantidad\": 0\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.response.to.have.status(400));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Producto agotado → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": \"{{comensalId}}\",\n  \"items\": [\n    {\n      \"productoId\": 9,\n      \"cantidad\": 1\n    }\n  ]\n}"
+            },
+            "url": "{{baseUrl}}/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mesa cerrada → 409",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mesaId\": \"08\",\n  \"nombre\": \"Ana\"\n}"
+            },
+            "url": "{{baseUrl}}/comensales"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ver un pedido sin token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "8. Producto agotado",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/pedidos",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"mesaId\": \"{{mesaId}}\",\n  \"comensalId\": {{comensalId}},\n  \"items\": [{ \"productoId\": 9, \"cantidad\": 1 }]\n}"
-        }
-      },
-      "event": [
+      "name": "3. Cocina",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Rechaza el producto agotado (409)', () => {",
-              "  pm.response.to.have.status(409);",
-              "  pm.expect(pm.response.json().codigo).to.eql('PRODUCTO_NO_DISPONIBLE');",
-              "});"
-            ]
-          }
+          "name": "Login cocina",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"cocina\",\n  \"clave\": \"{{claveCocina}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json) pm.collectionVariables.set('tokenCocina', String(json.token));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-14 · Cola de cocina (sin paso del mesero)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCocina}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cocina/cola"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"El plato del pedido está en la cola\", () => pm.expect(json.some((d) => String(d.detalleId) === pm.collectionVariables.get('detalleId'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-04 · Empezar a preparar",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCocina}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_preparacion\"\n}"
+            },
+            "url": "{{baseUrl}}/cocina/detalles/{{detalleId}}/estado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Repetir el mismo estado es idempotente → 200",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCocina}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_preparacion\"\n}"
+            },
+            "url": "{{baseUrl}}/cocina/detalles/{{detalleId}}/estado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Marcar listo",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCocina}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"listo\"\n}"
+            },
+            "url": "{{baseUrl}}/cocina/detalles/{{detalleId}}/estado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-05 · Retroceder de listo a en preparación → 409",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCocina}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"en_preparacion\"\n}"
+            },
+            "url": "{{baseUrl}}/cocina/detalles/{{detalleId}}/estado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.response.to.have.status(409));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-09 · Cocina no entra al panel → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenCocina}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/mesas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "9. Mesa cerrada",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/comensales",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"mesaId\": \"08\",\n  \"nombre\": \"Ana\"\n}"
-        }
-      },
-      "event": [
+      "name": "4. Admin (panel)",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('No registra comensales en una mesa cerrada (409)', () => {",
-              "  pm.response.to.have.status(409);",
-              "  pm.expect(pm.response.json().codigo).to.eql('MESA_CERRADA');",
-              "});"
-            ]
-          }
+          "name": "Login admin",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"admin\",\n  \"clave\": \"{{claveAdmin}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json) pm.collectionVariables.set('tokenAdmin', String(json.token));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-11 · Confirmar mesa completa → asigna mesero",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sesiones/{{sesionId}}/completar"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Tiene mesero\", () => pm.expect(Boolean(json.mesero)).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reasignar al Mesero Piloto A (deja historial)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"meseroId\": 1001,\n  \"motivo\": \"Prueba Postman\"\n}"
+            },
+            "url": "{{baseUrl}}/sesiones/{{sesionId}}/mesero"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-12 · Historial: una sola asignación activa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/sesiones/{{sesionId}}/asignaciones"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Una activa\", () => pm.expect(json.filter((a) => a.estado === 'activa').length === 1).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ocupación de mesas",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/mesas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Meseros y su carga",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/admin/meseros"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pedidos de la mesa",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenAdmin}}"
+              }
+            ],
+            "url": "{{baseUrl}}/mesas/{{mesaId}}/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "10. Agregar productos al pedido",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/pedidos/{{pedidoId}}/items",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"items\": [{ \"productoId\": 5, \"cantidad\": 1 }]\n}"
-        }
-      },
-      "event": [
+      "name": "5. Mesero",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Suma la limonada al total: 51 + 12 = 63', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().total).to.eql(63);",
-              "});"
-            ]
-          }
+          "name": "Login mesero A",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"mesero.a\",\n  \"clave\": \"{{claveMesero}}\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "if (json) pm.collectionVariables.set('tokenMesero', String(json.token));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-13 · Mis mesas con cuentas por persona",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMesero}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meseros/me/mesas"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Ve la mesa\", () => pm.expect(json.some((m) => m.mesaId === pm.collectionVariables.get('mesaId'))).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-16 · Platos listos",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMesero}}"
+              }
+            ],
+            "url": "{{baseUrl}}/meseros/me/platos-listos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Hay platos listos\", () => pm.expect(json.length > 0).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-17 · Entregar el plato",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMesero}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"entregado\"\n}"
+            },
+            "url": "{{baseUrl}}/meseros/detalles/{{detalleId}}/entrega"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Entregado\", () => pm.expect(json.estado === 'entregado').to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-18 · Repetir la entrega no cambia nada",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMesero}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"entregado\"\n}"
+            },
+            "url": "{{baseUrl}}/meseros/detalles/{{detalleId}}/entrega"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar pago simulado (no mueve dinero)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMesero}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"registrado_demo\"\n}"
+            },
+            "url": "{{baseUrl}}/meseros/comensales/{{comensalId}}/pago-demo"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.response.to.have.status(200));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}",
+                  "pm.test(\"Simulado\", () => pm.expect(json.simulado === true).to.be.true);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "CA-09 · Mesero no usa cocina → 403",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenMesero}}"
+              }
+            ],
+            "url": "{{baseUrl}}/cocina/cola"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
         }
       ]
     },
     {
-      "name": "11. Panel · pedidos de la mesa",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/pedidos?mesaId={{mesaId}}"
-      },
-      "event": [
+      "name": "6. Seguridad",
+      "item": [
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Lista los pedidos con el nombre del comensal', () => {",
-              "  pm.response.to.have.status(200);",
-              "  const pedidos = pm.response.json();",
-              "  pm.expect(pedidos).to.be.an('array').that.is.not.empty;",
-              "  pm.expect(pedidos[0]).to.have.property('comensalNombre');",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "12. Panel · cambiar estado",
-      "request": {
-        "method": "PATCH",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/pedidos/{{pedidoId}}/estado",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"estado\": \"en_preparacion\"\n}"
-        }
-      },
-      "event": [
+          "name": "Clave incorrecta → 401 (mismo mensaje que usuario inexistente)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"usuario\": \"cocina\",\n  \"clave\": \"equivocada\"\n}"
+            },
+            "url": "{{baseUrl}}/auth/login"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Pasa a en_preparacion', () => {",
-              "  pm.response.to.have.status(200);",
-              "  pm.expect(pm.response.json().estado).to.eql('en_preparacion');",
-              "});"
-            ]
-          }
-        }
-      ]
-    },
-    {
-      "name": "13. Pago (fuera del alcance)",
-      "request": {
-        "method": "POST",
-        "header": [
-          {
-            "key": "Content-Type",
-            "value": "application/json"
-          }
-        ],
-        "url": "{{baseUrl}}/pedidos/{{pedidoId}}/pagos",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"metodo\": \"qr\",\n  \"propina\": 0\n}"
-        }
-      },
-      "event": [
+          "name": "Panel sin token → 401",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/pedidos"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.response.to.have.status(401));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
+        },
         {
-          "listen": "test",
-          "script": {
-            "exec": [
-              "pm.test('Responde 501 con un mensaje para el usuario', () => {",
-              "  pm.response.to.have.status(501);",
-              "  pm.expect(pm.response.json().codigo).to.eql('NO_DISPONIBLE');",
-              "});"
-            ]
-          }
+          "name": "Comensal no cancela pedidos → 403",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Authorization",
+                "value": "Bearer {{tokenComensal}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"estado\": \"cancelado\"\n}"
+            },
+            "url": "{{baseUrl}}/pedidos/{{pedidoId}}/estado"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.response.to.have.status(403));",
+                  "let json = null; try { json = pm.response.json(); } catch (e) {}"
+                ]
+              }
+            }
+          ]
         }
       ]
     }

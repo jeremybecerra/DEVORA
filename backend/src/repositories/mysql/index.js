@@ -235,7 +235,12 @@ export async function crearRepositoriosMysql(dbConfig) {
         return pedidos.buscarPorId(id);
       } catch (error) {
         // Dos envíos simultáneos con la misma clave: el segundo devuelve el pedido del primero.
-        if (error.code === 'ER_DUP_ENTRY' && claveIdempotencia) return pedidos.buscarPorClaveIdempotencia(claveIdempotencia);
+        if (error.code === 'ER_DUP_ENTRY' && claveIdempotencia) {
+          // Otra solicitud con la misma clave ganó la carrera: se devuelve su pedido, marcado como ya existente.
+          const existente = await pedidos.buscarPorClaveIdempotencia(claveIdempotencia);
+          if (existente) Object.defineProperty(existente, 'yaExistia', { value: true });
+          return existente;
+        }
         throw error;
       }
     },

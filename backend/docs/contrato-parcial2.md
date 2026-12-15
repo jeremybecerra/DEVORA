@@ -1,7 +1,7 @@
 # DEVORA · Contrato API del segundo parcial (v1 — PROPUESTA)
 
 **Responsable:** Pamela (backend). **Estado:** propuesta para confirmar con Adriana, Alejandra y Jeremy.
-**Implementado en memoria (ver `backend/API.md`):** todas las reglas (R1–R10) y las secciones 2 a 8: sesiones, estados por plato, login y roles (`AUTH_REQUERIDA`), comensal, cocina, mesero y panel/admin. `POST /api/comensales` ahora devuelve también `sesionId` y `token`. **MySQL:** implementado y probado contra MySQL 8 real (85/85 pruebas, `npm run test:mysql`) sobre el esquema + migración 002 de Adriana (versión del ZIP) + `docs/migraciones/003-ajustes-backend.sql`. Falta que Adriana publique su 002 oficial y confirmar que coincide.
+**Implementado en memoria (ver `backend/API.md`):** todas las reglas (R1–R10) y las secciones 2 a 8: sesiones, estados por plato, login y roles (`AUTH_REQUERIDA`), comensal, cocina, mesero y panel/admin. `POST /api/comensales` ahora devuelve también `sesionId` y `token`. **MySQL:** implementado y probado contra MySQL 8 real (100/100 pruebas, `npm run test:mysql`; 122 en memoria) sobre el esquema + migración 002 de Adriana (versión del ZIP) + `docs/migraciones/003-ajustes-backend.sql`. Falta que Adriana publique su 002 oficial y confirmar que coincide.
 
 Base: `/api` · JSON · fechas en UTC ISO 8601 · errores con el mismo formato del primer parcial
 (`{ codigo, mensaje, detalles? }`). Nuevos códigos: `401 NO_AUTENTICADO`, `403 SIN_PERMISO`,

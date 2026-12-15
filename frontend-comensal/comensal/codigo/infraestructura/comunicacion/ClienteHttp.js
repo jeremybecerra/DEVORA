@@ -137,16 +137,18 @@ export class ClienteHttp {
     return guest;
   }
 
-  createOrder(mesaId, comensalId, items) {
+  createOrder(mesaId, comensalId, items, clave) {
     return this.request(this.routes.pedidos, {
       method: "POST",
+      headers: clave ? { "Idempotency-Key": clave } : {},
       body: JSON.stringify({ mesaId, comensalId, items }),
     });
   }
 
-  addItems(orderId, items) {
+  addItems(orderId, items, clave) {
     return this.request(this.routes.agregar(orderId), {
       method: "POST",
+      headers: clave ? { "Idempotency-Key": clave } : {},
       body: JSON.stringify({ items }),
     });
   }

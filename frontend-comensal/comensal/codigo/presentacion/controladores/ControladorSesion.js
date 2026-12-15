@@ -28,7 +28,9 @@ export class ControladorSesion {
 
             order: this.order,
 
-            payment: this.payment
+            payment: this.payment,
+
+            operacionPedidoPendiente: this.operacionPedidoPendiente || null
 
         });
 
@@ -139,7 +141,10 @@ export class ControladorSesion {
 
             // Recuperar cuenta individual del comensal
 
-            if (
+            if (!config.demo && this.guest?.id && this.operacionPedidoPendiente) {
+                await this.loadMenu();
+                this.showMenu("Hay un pedido sin confirmar. Reintenta con los mismos productos y cantidades.");
+            } else if (
                 this.order?.id &&
                 this.guest?.id
             ) {

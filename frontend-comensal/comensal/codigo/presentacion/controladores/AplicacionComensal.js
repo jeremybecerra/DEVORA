@@ -77,6 +77,7 @@ class AplicacionComensal {
         // Información del pedido y pago
 
         this.order = this.session.order || null;
+        this.operacionPedidoPendiente = this.session.operacionPedidoPendiente || null;
         this.payment = this.session.payment || null;
 
         this.cuentaIndividual = null;

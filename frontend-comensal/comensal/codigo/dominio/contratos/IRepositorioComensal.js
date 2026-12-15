@@ -18,11 +18,11 @@ export class IRepositorioComensal {
     throw new Error("Debe implementarse registerGuest");
   }
 
-  createOrder() {
+  createOrder(mesaId, comensalId, items, clave) {
     throw new Error("Debe implementarse createOrder");
   }
 
-  addItems() {
+  addItems(id, items, clave) {
     throw new Error("Debe implementarse addItems");
   }
 

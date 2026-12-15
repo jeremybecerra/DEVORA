@@ -27,16 +27,17 @@ export class RepositorioComensalHttp extends IRepositorioComensal {
     return this.cliente.registerGuest(mesaId, nombre);
   }
 
-  createOrder(mesaId, comensalId, items) {
+  createOrder(mesaId, comensalId, items, clave) {
     return this.cliente.createOrder(
       mesaId,
       comensalId,
-      items
+      items,
+      clave
     );
   }
 
-  addItems(id, items) {
-    return this.cliente.addItems(id, items);
+  addItems(id, items, clave) {
+    return this.cliente.addItems(id, items, clave);
   }
 
   getOrder(id) {

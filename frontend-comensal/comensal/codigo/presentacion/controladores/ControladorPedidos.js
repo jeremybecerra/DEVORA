@@ -1,6 +1,7 @@
 import { config } from "../../configuracion/Configuracion.js";
 import { CarritoCompras } from "../../dominio/modelos/CarritoCompras.js";
 import { validarPedido } from "../../dominio/modelos/Validaciones.js";
+import { prepararOperacionPedido, generarClavePedido } from "../../dominio/modelos/IdempotenciaPedidos.js";
 
 export class ControladorPedidos {
 
@@ -64,13 +65,11 @@ export class ControladorPedidos {
   }
 
   async confirm() {
-    const items = this.cart.items(this.products).map(
-      ({ productoId, cantidad }) => ({
-        productoId,
-        cantidad,
-      })
-    );
+    if (this.busy) return;
 
+    const items = this.cart.items(this.products).map(
+      ({ productoId, cantidad }) => ({ productoId, cantidad })
+    );
     if (!items.length) {
       this.showMenu("Agrega al menos un producto antes de confirmar.");
       return;
@@ -81,45 +80,47 @@ export class ControladorPedidos {
 
     try {
       let response;
-
-      if (this.order) {
-        try {
-          response = await this.api.addItems(
-            this.order.id,
-            items
-          );
-        } catch (error) {
-          if (!config.demo && error.codigo === "PEDIDO_CERRADO") {
-            response = await this.api.createOrder(
-              this.tableId,
-              this.guest.id,
-              items
-            );
-          } else {
-            throw error;
-          }
-        }
+      if (config.demo) {
+        // El adaptador simulado mantiene su comportamiento anterior.
+        response = this.order
+          ? await this.api.addItems(this.order.id, items)
+          : await this.api.createOrder(this.tableId, this.guest.id, items);
       } else {
-        response = await this.api.createOrder(
-          this.tableId,
-          this.guest.id,
+        let operacion = prepararOperacionPedido(this.operacionPedidoPendiente, {
+          mesaId: this.tableId,
+          comensalId: this.guest.id,
+          orderId: this.order?.id,
           items
-        );
+        });
+        this.operacionPedidoPendiente = operacion;
+        // Guardar ANTES del envío para que un reintento o una recarga conserve la clave.
+        this.saveSession();
+
+        if (operacion.tipo === "agregar") {
+          try {
+            response = await this.api.addItems(operacion.orderId, operacion.items, operacion.clave);
+          } catch (error) {
+            if (error.codigo !== "PEDIDO_CERRADO") throw error;
+            // El servidor rechazó el agregado. Crear es una operación distinta.
+            operacion = { ...operacion, tipo: "crear", orderId: null, clave: generarClavePedido() };
+            this.operacionPedidoPendiente = operacion;
+            this.saveSession();
+            response = await this.api.createOrder(operacion.mesaId, operacion.comensalId, operacion.items, operacion.clave);
+          }
+        } else {
+          response = await this.api.createOrder(operacion.mesaId, operacion.comensalId, operacion.items, operacion.clave);
+        }
       }
 
+      // Solo una respuesta válida permite borrar la clave y el carrito.
       this.order = validarPedido(response);
       this.cart = new CarritoCompras();
       this.summaryOpen = false;
+      this.operacionPedidoPendiente = null;
       this.saveSession();
-
     } catch (error) {
       this.busy = false;
-
-      this.showMenu(
-        error.message ||
-        "No se pudo registrar el pedido."
-      );
-
+      this.showMenu(error.message || "No se pudo registrar el pedido.");
       return;
     } finally {
       this.busy = false;
@@ -129,19 +130,10 @@ export class ControladorPedidos {
       await this.obtenerCuentaIndividual();
     } catch {
       this.cuentaIndividual = null;
-
-      this.status(
-        "Pedido registrado. No se pudo actualizar el consumo acumulado.",
-        true
-      );
+      this.status("Pedido registrado. No se pudo actualizar el consumo acumulado.", true);
     }
 
-    this.view.receipt(
-      this.table,
-      this.guest,
-      this.pedidoParaVista(),
-      config.demo
-    );
+    this.view.receipt(this.table, this.guest, this.pedidoParaVista(), config.demo);
   }
 
   async callWaiter(button) {

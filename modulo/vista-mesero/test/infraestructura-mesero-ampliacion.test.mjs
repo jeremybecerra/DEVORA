@@ -1,0 +1,15 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { IRepositorioMesero } from '../codigo/dominio/contratos/IRepositorioMesero.js';
+import { ClienteHttp,ErrorApi } from '../codigo/infraestructura/comunicacion/ClienteHttp.js';
+import { RepositorioMeseroHttp } from '../codigo/infraestructura/repositorios/RepositorioMeseroHttp.js';
+import { EstadoPanel } from '../codigo/dominio/modelos/EstadoPanel.js';
+import { config } from '../codigo/configuracion/Configuracion.js';
+for(const metodo of ['setToken','login','obtenerUsuario','obtenerMesas','obtenerPlatosListos','obtenerCuenta','actualizarEntrega','registrarPagoDemo'])test(`Contrato exige ${metodo}`,()=>assert.throws(()=>new IRepositorioMesero()[metodo](),new RegExp(`Debe implementarse ${metodo}`)));
+test('HTTP rechaza JSON ilegible conservando el status',async()=>{const c=new ClienteHttp('http://localhost/api/',async()=>({status:502,json:async()=>{throw new Error('JSON');}}));await assert.rejects(c.request('/x'),e=>e instanceof ErrorApi&&e.status===502&&/respuesta inválida/.test(e.message));});
+test('HTTP conserva codigo de error y usa mensaje alternativo',async()=>{const c=new ClienteHttp('http://localhost/api',async()=>({ok:false,status:409,json:async()=>({codigo:'CONFLICTO'})}));await assert.rejects(c.request('/x'),e=>e.codigo==='CONFLICTO'&&e.message==='No se pudo completar la operación.');});
+test('Token se normaliza y se limpia si no es texto valido',()=>{const c=new ClienteHttp();c.setToken(' abc ');assert.equal(c.token,'abc');c.setToken('  ');assert.equal(c.token,null);c.setToken(123);assert.equal(c.token,null);});
+test('HTTP predeterminado delega fetch y consulta usuario autenticado',async t=>{t.mock.method(globalThis,'fetch',async(url,options)=>{assert.equal(url,config.baseUrl+'/auth/yo');assert.equal(options.headers.Authorization,'Bearer abc');return {ok:true,json:async()=>({rol:'mesero'})};});const repo=new RepositorioMeseroHttp();repo.setToken('abc');assert.equal((await repo.obtenerUsuario()).rol,'mesero');});
+test('Login sin token es rechazado aunque tenga rol mesero',async()=>{const r=new RepositorioMeseroHttp(new ClienteHttp('http://localhost',async()=>({ok:true,json:async()=>({rol:'mesero'})})));await assert.rejects(r.login('a','b'),/no tiene acceso/);});
+test('Firma del panel contempla valores predeterminados y estado ocupado',()=>{const p=new EstadoPanel();assert.deepEqual(JSON.parse(p.generarFirma({})),{mesas:[],platos:[],cuentas:{},ocupado:false});assert.equal(p.detectarCambios({}),true);assert.equal(p.detectarCambios({ocupado:true}),true);});
+test('Rutas codifican identificadores especiales',()=>{assert.equal(config.routes.cuenta('a/b'),'/comensales/a%2Fb/cuenta');assert.equal(config.routes.entrega('a/b'),'/meseros/detalles/a%2Fb/entrega');assert.equal(config.routes.pagoDemo('a/b'),'/meseros/comensales/a%2Fb/pago-demo');});

@@ -1,544 +1,257 @@
-﻿# DEVORA
+# DEVORA
 
 **Comparte la mesa, no la confusión.**
 
-Sistema de gestión de pedidos individuales para mesas grupales de restaurantes.
+Sistema web para administrar pedidos individuales dentro de mesas compartidas de un restaurante. Proyecto académico de la Universidad Privada Boliviana (UPB), desarrollado por Adriana Montenegro, Alejandra Sejas, Pamela Condori y Jeremy Becerra.
 
-Proyecto de Ingeniería de Software — Universidad Privada Boliviana (UPB).
+> **Versión técnica de referencia:** rama [`integracion/final-ps-2026`](https://github.com/jeremybecerra/DEVORA/tree/integracion/final-ps-2026), commit [`0005d91`](https://github.com/jeremybecerra/DEVORA/commit/0005d91), comprobado el **16 de diciembre de 2026**. Si se integra otro cambio, hay que identificar el nuevo commit y repetir las verificaciones afectadas. El commit que incorpore solamente este README puede ser posterior sin modificar el comportamiento del sistema.
+>
+> **Alcance:** MVP académico ejecutable en entorno local o red privada de confianza. No es un servicio de pagos reales ni un despliegue de producción.
 
-## 1. Descripción
+## 1. Qué problema resuelve
 
-DEVORA permite que los comensales de una mesa consulten el menú, registren pedidos y visualicen su consumo individual. El restaurante puede consultar los pedidos registrados, identificar a los comensales y filtrar los pedidos por mesa.
+Cuando varias personas comparten una mesa, resulta difícil separar consumos y seguir el estado de cada pedido. DEVORA permite registrar pedidos por comensal y coordinar su preparación y entrega mediante **cuatro interfaces conectadas a una misma API**:
 
-Este repositorio contiene el primer incremento funcional del proyecto. Su alcance comprende el flujo de pedidos individuales y su persistencia; los pagos reales y el cierre de mesas quedan pendientes.
+| Interfaz | Funcionalidad principal |
+|---|---|
+| **Comensal** | Acceso por mesa, identificación, menú, pedidos, cuenta personal y modalidad de pago simulada. |
+| **Administración** | Consulta y filtros de mesas/pedidos, ocupación, sesiones, asignación o reasignación de meseros y operaciones autorizadas. |
+| **Cocina** | Cola de detalles por preparar, agrupación visual de platos iguales y cambios de estado por detalle. |
+| **Mesero** | Mesas asignadas, platos listos, recogida y entrega, y registro de pago de demostración. |
 
-## 2. Funcionalidades del primer incremento
+El servidor es la fuente de verdad. Los detalles pasan por **`pendiente → en_preparacion → listo → recogido → entregado`**: cocina avanza hasta `listo` y mesero gestiona recogida/entrega. El estado general del pedido se deriva de los estados de sus detalles. La asignación del mesero ocurre cuando una sesión se completa por capacidad o por decisión administrativa; un pedido confirmado puede llegar a cocina antes de esa asignación.
 
-- Identificación de mesas mediante un enlace y registro de comensales.
-- Consulta del menú de productos y selección de cantidades.
-- Registro de pedidos individuales y adición de productos a pedidos existentes.
-- Cálculo del total desde el backend y visualización del consumo individual.
-- Consulta de pedidos y filtrado por mesa en el panel del restaurante.
-- Validación de solicitudes y soporte de idempotencia en la API para prevenir duplicados cuando se reutiliza una clave de idempotencia.
-- Almacenamiento de pedidos y sus detalles mediante MySQL.
-- Modo de demostración del comensal con datos y pagos simulados, separado del modo conectado a la API.
+**Fuera del alcance o con límites:** cobros bancarios reales, despliegue público de producción y validación de funcionamiento continuo bajo carga real. Los pagos por efectivo/QR son registros o simulaciones, **no transacciones financieras**.
 
-## 3. Tecnologías utilizadas
-
-- HTML5, CSS3 y JavaScript (ECMAScript Modules).
-- Node.js y Express.
-- MySQL.
-- API REST con intercambio de información en JSON.
-- Git y GitHub.
-- Node.js Test Runner.
-
-## 4. Arquitectura
-
-DEVORA utiliza una arquitectura cliente-servidor. Las dos interfaces web se comunican con el backend mediante HTTP y JSON; ninguna accede directamente a MySQL.
+## 2. Arquitectura
 
 ```mermaid
-flowchart LR
-    C[Frontend del comensal] -->|HTTP / JSON| API[API REST - Node.js y Express]
-    P[Panel del restaurante] -->|HTTP / JSON| API
-    API --> S[Servicios y dominio]
-    S --> R[Repositorios]
-    R --> M[(MySQL)]
-    R --> D[Datos en memoria]
+flowchart TB
+    C[Comensal] -->|HTTP / JSON| API[API REST - Express / Node.js]
+    A[Administración] -->|HTTP / JSON| API
+    K[Cocina] -->|HTTP / JSON| API
+    M[Mesero] -->|HTTP / JSON| API
+    API --> RO[Controladores, servicios y dominio]
+    RO --> RP[Repositorios con contrato común]
+    RP --> MEM[(Memoria: ensayo)]
+    RP --> SQL[(MySQL: persistencia)]
 ```
 
-El backend selecciona una fuente de datos mediante `DATA_SOURCE`: `memory` o `mysql`. El repositorio simulado del frontend es independiente de estas dos opciones y se utiliza únicamente con el parámetro `demo=1`.
+Las interfaces **no acceden directamente a MySQL**. El backend separa rutas, controladores, servicios, validaciones, autorización y repositorios. La fuente de datos se selecciona mediante `DATA_SOURCE=memory` o `DATA_SOURCE=mysql`. El modo `?demo=1` del frontend es una simulación distinta del flujo conectado a la API y **no prueba integración ni persistencia**.
 
-### Backend
+Referencias: [`backend/src/routes/`](backend/src/routes/), [`backend/src/services/`](backend/src/services/), [`backend/src/repositories/`](backend/src/repositories/), [`backend/src/config/env.js`](backend/src/config/env.js) y [contrato de la API](backend/docs/contrato-parcial2.md). El ADR y el diagrama explicativo forman parte del expediente académico y deben mantenerse coherentes con este código.
 
-| Componente | Responsabilidad |
-|---|---|
-| Rutas | Definir los endpoints HTTP por recurso. |
-| Controladores | Recibir solicitudes y devolver respuestas. |
-| Servicios | Aplicar reglas de negocio y coordinar operaciones. |
-| Dominio | Validar datos, representar errores y calcular montos. |
-| Repositorios | Acceder a datos en memoria o MySQL mediante un contrato común. |
+## 3. Requisitos y estructura
 
-### Frontend modular del comensal
-
-El frontend fue refactorizado con una organización basada en MVC (Modelo-Vista-Controlador), separando responsabilidades entre controladores, modelos, vistas e infraestructura.
-
-| Componente | Responsabilidad |
-|---|---|
-| `codigo/configuracion/` | Configuración de rutas, dirección de la API y modo de ejecución. |
-| `codigo/dominio/` | Contratos, modelos, validaciones y estrategias de pago. |
-| `codigo/infraestructura/` | Cliente HTTP, repositorios, fábricas, almacenamiento de sesión y datos simulados. |
-| `codigo/presentacion/` | Controladores de sesión, menú, eventos, pedidos y pagos. |
-| `interfaz/` | Vistas, estilos y recursos gráficos. |
-| `codigo/inicio.js` | Punto de entrada de la aplicación. |
-| `js/` | Adaptadores de compatibilidad con módulos anteriores. |
-
-Patrones de diseño incorporados:
-
-- **Factory:** selección del repositorio HTTP o simulado y creación de estrategias de pago.
-- **Repository:** contrato común para el acceso a los datos, independiente de su origen.
-- **Strategy:** separación de las variantes de pago por efectivo y QR.
-
-Los controladores especializados comparten el estado de la aplicación mediante una fachada principal. La capa de aplicación independiente queda pendiente de implementación explícita. Los pagos simulados no representan transacciones financieras reales.
-
-### Panel modular del restaurante
-
-El panel utiliza módulos ECMAScript (`import` y `export`) para separar sus responsabilidades.
-
-| Módulo | Responsabilidad |
-|---|---|
-| `config.js` | Configuración de la dirección base de la API (`/api`). |
-| `api.js` | Solicitudes HTTP y validación de respuestas. |
-| `view.js` | Manipulación del DOM y presentación de información. |
-| `app.js` | Coordinación de módulos, eventos e inicialización. |
-
-Se aplica inyección de dependencias para sustituir la comunicación HTTP y el documento HTML durante las pruebas, sin depender de un servidor o una base de datos real.
-
-## 5. Estructura del repositorio
-
-Se muestran los archivos y directorios principales (estructura abreviada).
+- **Node.js 22.21.0** y **npm 10.9.4**: versiones utilizadas en la verificación limpia; el backend declara Node.js `>=20.12` en `package.json`.
+- Git, PowerShell (para los comandos mostrados) y navegador moderno.
+- **MySQL 8** solamente para el modo persistente; la guía del piloto especifica MySQL 8.0.19 o superior.
+- No se requiere un contenedor, una nube ni una pasarela de pago para la reproducción local.
 
 ```text
 DEVORA/
-├── backend/
-│   ├── docs/
+├── backend/                 API REST, dominio, repositorios, tests y migraciones
 │   ├── src/
-│   │   ├── config/
-│   │   ├── controllers/
-│   │   ├── domain/
-│   │   ├── middlewares/
-│   │   ├── repositories/
-│   │   ├── routes/
-│   │   └── services/
 │   ├── tests/
+│   ├── docs/
+│   ├── scripts/
 │   ├── .env.example
-│   ├── API.md
-│   ├── package-lock.json
 │   └── package.json
-├── frontend-comensal/
-│   ├── comensal/
-│   │   ├── codigo/
-│   │   │   ├── configuracion/
-│   │   │   ├── dominio/
-│   │   │   ├── infraestructura/
-│   │   │   ├── presentacion/
-│   │   │   └── inicio.js
-│   │   ├── interfaz/
-│   │   │   ├── estilos/
-│   │   │   ├── recursos/
-│   │   │   └── vistas/
-│   │   ├── js/
-│   │   └── index.html
-│   ├── test/
-│   ├── ARQUITECTURA.md
-│   └── package.json
-├── panel-restaurante/
-│   ├── js/
-│   │   ├── api.js
-│   │   ├── app.js
-│   │   ├── config.js
-│   │   └── view.js
-│   ├── test/
-│   │   └── panel.test.mjs
-│   ├── index.html
-│   ├── styles.css
-│   └── package.json
+├── frontend-comensal/       Interfaz de comensal y tests
+├── panel-restaurante/       Administración, cocina y tests
+│   └── cocina/
+├── modulo/vista-mesero/     Interfaz del mesero y tests
+├── scripts/                 Lanzador integrado y verificación de permisos
+├── .github/workflows/       Integración continua
 └── README.md
 ```
 
-## 6. Requisitos de instalación
+## 4. Instalación limpia y arranque en memoria
 
-- Git.
-- Node.js 22 (versión utilizada en el entorno de pruebas) y npm.
-- Navegador web moderno.
-- MySQL Server 8 para almacenamiento persistente (probado con MySQL 8.4.13).
-
-MySQL no es obligatorio para ejecutar el backend en modo memoria. Los dos frontends utilizan JavaScript nativo y no requieren instalar dependencias adicionales para servir sus interfaces.
-
-## 7. Instalación y ejecución
-
-Los siguientes comandos están preparados para PowerShell en Windows.
-
-Clonar el repositorio y registrar la revisión descargada:
+Los siguientes pasos se comprobaron desde **una nueva clonación** en Windows sobre `0005d91`, sin reutilizar el directorio de desarrollo.
 
 ```powershell
-git clone https://github.com/jeremybecerra/DEVORA.git
-cd DEVORA
-git rev-parse HEAD
-```
+git clone --branch integracion/final-ps-2026 --single-branch https://github.com/jeremybecerra/DEVORA.git
+Set-Location DEVORA
+git log -1 --oneline
 
-Para reproducir específicamente la revisión evaluada en la sección 11, ejecutar `git switch --detach 0a20c1c` una vez disponible dicho commit en el repositorio descargado. Para trabajar sobre la versión de entrega, conservar la rama correspondiente.
-
-Instalar las dependencias del backend a partir del archivo de bloqueo:
-
-```powershell
-cd backend
+Set-Location backend
 npm.cmd ci
+Set-Location ..
+
+node scripts/iniciar-piloto.mjs
 ```
 
-Crear la configuración local, sin sobrescribir un archivo existente:
+El lanzador inicia **dos procesos**: backend con frontend de comensal/administración/cocina en `3001` y vista de mesero en `4175`. En este modo fuerza autenticación por roles y utiliza datos ficticios en memoria. Mantener la terminal abierta; detener ambos procesos con **`Ctrl + C`**.
 
-```powershell
-if (-not (Test-Path .env)) {
-    Copy-Item .env.example .env
-}
-```
-
-Revisar que `DATA_SOURCE=memory` para iniciar sin MySQL. Comprobar también que las rutas de las interfaces correspondan a las indicadas en la sección 8.
-
-Iniciar el servidor:
-
-```powershell
-npm.cmd start
-```
-
-Los pedidos del modo memoria se pierden al reiniciar el backend. Para conservarlos, configurar MySQL según la siguiente sección. Mantener el servidor en ejecución mientras se utilizan las interfaces.
-
-## 8. Configuración de MySQL
-
-### Instalación inicial
-
-1. Instalar MySQL Server 8 e iniciar su servicio.
-2. Conectarse como administrador desde la carpeta `backend/`.
-3. Ejecutar el esquema SQL en una instalación local nueva.
-
-```powershell
-mysql --default-character-set=utf8mb4 -u root -p
-```
-
-Si `mysql` no está disponible en el PATH de Windows, utilizar la ruta completa de `mysql.exe`. Dentro del cliente MySQL, ejecutar:
-
-```sql
-SOURCE docs/esquema-mysql.sql;
-```
-
-El script crea la base de datos `devora`, cinco tablas, ocho mesas y nueve productos iniciales. No volver a ejecutar el esquema sobre datos existentes sin revisar sus efectos y contar con un respaldo adecuado.
-
-Crear un usuario exclusivo para el backend, si todavía no existe:
-
-```sql
-CREATE USER 'devora_app'@'127.0.0.1'
-IDENTIFIED BY RANDOM PASSWORD;
-
-GRANT SELECT, INSERT, UPDATE, DELETE
-ON devora.*
-TO 'devora_app'@'127.0.0.1';
-```
-
-Guardar de forma privada la contraseña generada. Si el usuario ya existe, revisar sus permisos y utilizar su contraseña local en lugar de crearlo nuevamente.
-
-### Configuración del backend
-
-Editar el archivo `backend/.env`:
-
-```dotenv
-DATA_SOURCE=mysql
-DB_HOST=127.0.0.1
-DB_PORT=3306
-DB_USER=devora_app
-DB_PASSWORD=
-DB_NAME=devora
-FRONTEND_DIR=../frontend-comensal/comensal
-PANEL_DIR=../panel-restaurante
-```
-
-Completar `DB_PASSWORD` con la contraseña local. Conservar las demás variables requeridas por `.env.example`. No publicar el archivo `.env` ni incluir credenciales en capturas o reportes.
-
-Reiniciar el backend (`Ctrl + C` y `npm.cmd start`, desde `backend/`). En otra terminal, comprobar la conexión:
-
-```powershell
-Invoke-RestMethod http://localhost:3000/api/salud
-```
-
-La respuesta debe indicar `estado: ok`, `baseDatos: ok` y `fuenteDatos: mysql`.
-
-## 9. Acceso al sistema
-
-| Componente | Dirección local |
+| Recurso | URL local |
 |---|---|
-| Comensal (conectado a la API) | <http://localhost:3000/?mesa=05> |
-| Restaurante | <http://localhost:3000/panel/> |
-| API REST | <http://localhost:3000/api> |
-| Estado del sistema | <http://localhost:3000/api/salud> |
-| Comensal en modo demostración | <http://localhost:3000/?mesa=05&demo=1> |
+| Comensal (mesa de ejemplo) | <http://localhost:3001/?mesa=05> |
+| Administración | <http://localhost:3001/panel/> |
+| Cocina | <http://localhost:3001/panel/cocina/> |
+| Mesero | <http://localhost:4175/> |
+| Salud de la API | <http://localhost:3001/api/salud> |
 
-Abrir las interfaces a través del servidor HTTP, no directamente como archivos HTML locales. Para verificar la integración y persistencia, utilizar el modo conectado a la API, sin `demo=1`. Una ventana privada del navegador permite comenzar sin recuperar sesiones anteriores.
-
-## 10. Pruebas automatizadas
-
-Ejecutar los comandos desde la raíz del repositorio. Mantener detenido el servidor durante las pruebas automatizadas y utilizar solamente una base local de desarrollo o de pruebas.
-
-### Backend
+Comprobar desde **otra terminal**:
 
 ```powershell
-cd backend
+Invoke-RestMethod http://localhost:3001/api/salud
+```
+
+Se espera `estado: ok`, `baseDatos: ok` y `fuenteDatos: memory`. Los datos y pedidos creados en este ensayo **desaparecen al reiniciar**. No utilizar información personal real ni exponer el servidor a Internet.
+
+**Cuentas ficticias incluidas exclusivamente en el modo memoria:** `admin` / `demo-admin`; `cocina` / `demo-cocina`; `mesero.a` / `demo-mesero`. Las cuentas de MySQL se crean con contraseñas privadas distintas: **estas claves de demo no deben reutilizarse allí ni en producción**.
+
+### Arranque independiente del backend
+
+Si solo se requiere la API, desde `backend/` puede ejecutarse `npm.cmd start`. Su puerto por defecto es **`3000`** y depende de la configuración local. Este modo **no** equivale al lanzador integrado anterior (puertos `3001` y `4175`).
+
+## 5. Piloto con persistencia MySQL
+
+El piloto utiliza **`devora_piloto`**, diferente de la antigua base `devora` y de la base destructible de pruebas `devora_test`. **No ejecutar migraciones de nuevo ni borrar una base que contenga datos sin respaldo.**
+
+La receta paso a paso es [**`backend/docs/guia-devora-piloto.md`**](backend/docs/guia-devora-piloto.md). El orden documentado allí es:
+
+1. Crear el esquema con `backend/docs/parcial2/adriana/00_esquema_base_piloto.sql`.
+2. Seleccionar explícitamente `devora_piloto` y aplicar **una sola vez** las migraciones `002_operacion_mesas_meseros_cocina.sql` y `003-ajustes-backend.sql`.
+3. Cargar `backend/docs/parcial2/adriana/01_datos_piloto.sql`.
+4. Configurar un usuario `devora_app` con permisos limitados; no utilizar `root` para el backend.
+5. Crear un `backend/.env` privado tomando `.env.example` como referencia. Usar `DATA_SOURCE=mysql`, `DB_NAME=devora_piloto`, los datos de conexión propios, `AUTH_REQUERIDA=true`, un `AUTH_SECRETO` fijo de al menos 32 caracteres y **orígenes CORS explícitos**, por ejemplo `http://localhost:3001,http://localhost:4175`.
+6. Desde `backend/`, ejecutar `npm.cmd run db:cuentas` para crear las cuentas de personal con contraseñas privadas y `npm.cmd run db:verificar` para comprobar tablas, datos y huellas.
+7. Desde la raíz del repositorio, iniciar con:
+
+```powershell
+node scripts/iniciar-piloto.mjs --mysql
+```
+
+El lanzador rechaza `DB_NAME` distinto de `devora_piloto`, `DB_USER=root` y `CORS_ORIGINS=*` en el modo MySQL. El archivo `.env` y las contraseñas **no se suben a Git ni se incluyen en evidencias públicas**. Si hay variables de entorno ya definidas en la terminal, estas pueden tener prioridad sobre `.env`; verificar su valor antes de ejecutar el piloto.
+
+Para observar persistencia, crear un pedido ficticio, detener el backend, reiniciarlo con la **misma base MySQL** y consultar el pedido otra vez. Registrar IDs, consultas, estado anterior/posterior y commit. La conservación de datos del piloto debe acreditarse mediante evidencia ejecutada; **no se deduce del ensayo en memoria**.
+
+**Pruebas MySQL:** `npm.cmd run test:mysql` está diseñado para una base de pruebas separada que puede reinicializarse. Seguir el procedimiento de la guía y **nunca apuntar estas pruebas a `devora_piloto` ni a una base de producción**.
+
+## 6. Recorrido funcional reproducible
+
+Utilizar el lanzador integrado, sin `demo=1` y con nombres ficticios:
+
+1. **Comensal:** abrir la mesa 05, registrar un participante, elegir un producto disponible y confirmar su pedido.
+2. **Administración:** comprobar mesa, sesión y pedido. Si la sesión todavía está en formación, completarla mediante una acción administrativa para permitir la asignación de mesero.
+3. **Cocina:** localizar el detalle y avanzar `pendiente → en_preparacion → listo`.
+4. **Mesero asignado:** localizar el plato, marcarlo `recogido` y después `entregado`.
+5. **Comprobación:** verificar el mismo pedido y su estado final, sin duplicados.
+
+**Excepción relevante:** un producto agotado debe producir `HTTP 409` con código `PRODUCTO_NO_DISPONIBLE` y no crear pedido. Una solicitud posterior válida debe poder confirmarse. La repetición del mismo `Idempotency-Key` para la misma operación no debe generar un segundo pedido.
+
+El **16/12/2026**, en el entorno de memoria de la instalación limpia, se observó el flujo completo en las cuatro vistas (comprobación manual realizada por Jeremy) y se ejecutó una comprobación API adicional de producto agotado, sustitución por limonada y reintento sin duplicado. Estos resultados no reemplazan las pruebas específicas de MySQL.
+
+## 7. Pruebas automatizadas y cobertura
+
+Las cuatro suites se ejecutan por separado desde la raíz del repositorio. Son pruebas de Node.js y no requieren un navegador para su ejecución habitual.
+
+```powershell
+Push-Location backend
 npm.cmd test
-cd ..
-```
+Pop-Location
 
-Pruebas de contrato de los repositorios con MySQL configurado:
-
-```powershell
-cd backend
-npm.cmd run test:mysql
-cd ..
-```
-
-Para ejecutar las pruebas de MySQL se necesita una conexión operativa y la configuración local correspondiente. Las pruebas de contrato pueden crear registros adicionales; nunca deben ejecutarse sobre una base de producción. La ejecución final de la suite del backend incluye las pruebas de contrato y no debe sumarse nuevamente su cantidad al total.
-
-### Frontend del comensal
-
-```powershell
-cd frontend-comensal
+Push-Location frontend-comensal
 npm.cmd test
-cd ..
-```
+Pop-Location
 
-Se evalúan la comunicación HTTP, el carrito, las validaciones de la selección, la estructura de los patrones, las vistas y los flujos simulados de pago.
-
-### Panel del restaurante
-
-```powershell
-cd panel-restaurante
+Push-Location modulo/vista-mesero
 npm.cmd test
-cd ..
+Pop-Location
+
+Push-Location panel-restaurante
+npm.cmd test
+Pop-Location
 ```
 
-Las cinco pruebas del panel comprueban la carga de mesas, la visualización de productos y totales, el filtrado por mesa, el manejo de listas vacías y los errores de la API. Utilizan dependencias simuladas.
+**Resultados locales registrados para `0005d91`, 16/12/2026 (modo memoria):**
 
-## 11. Cobertura de código
-
-Desde la raíz del repositorio, ejecutar:
-
-### Backend
-
-```powershell
-cd backend
-node --experimental-test-coverage --test-coverage-include="src/**/*.js" --test --test-reporter=spec "tests/**/*.test.js"
-cd ..
-```
-
-### Frontend del comensal
-
-```powershell
-cd frontend-comensal
-node --experimental-test-coverage --test-coverage-include="comensal/**/*.js" --test
-cd ..
-```
-
-### Panel del restaurante
-
-```powershell
-cd panel-restaurante
-npm.cmd run test:coverage
-cd ..
-```
-
-### Resultados de la integración modular
-
-Fecha de ejecución: 17 de noviembre de 2026.
-
-Revisión evaluada: [`0a20c1c`](https://github.com/jeremybecerra/DEVORA/commit/0a20c1c), rama `integracion-final-parcial1`.
-
-| Componente | Pruebas aprobadas | Líneas | Ramas | Funciones |
-|---|---:|---:|---:|---:|
-| Backend | 58 | 94,97 % | 85,46 % | 90,16 % |
-| Comensal | 24 | 61,57 % | 68,72 % | 38,86 % |
-| Restaurante | 5 | 96,09 % | 90,91 % | 90,00 % |
-| **Total de pruebas** | **87** | — | — | — |
-
-- Pruebas ejecutadas y aprobadas: 87.
-- Pruebas fallidas, canceladas u omitidas: 0.
-- Código de salida de los tres procesos: 0.
-- Las pruebas de contrato de memoria y MySQL se ejecutaron dentro de la suite del backend.
-
-La cobertura de líneas supera el 60 % en los archivos contabilizados por cada reporte. Esto no equivale a una medición de la cobertura global del repositorio: existen archivos que no aparecen en los reportes. Tampoco se sumaron ni promediaron porcentajes de componentes con tamaños diferentes.
-
-En el comensal, la incorporación de módulos y el cambio del alcance de medición impiden comparar directamente la cobertura con la versión anterior. Se identificaron controladores y funciones que requieren pruebas adicionales; la cobertura de funciones del componente fue del 38,86 %.
-
-### Cobertura del panel modularizado
-
-| Archivo | Líneas | Ramas | Funciones |
+| Módulo | Aprobadas | Fallidas | Omitidas |
 |---|---:|---:|---:|
-| `api.js` | 95,24 % | 90,00 % | 80,00 % |
-| `app.js` | 93,18 % | 85,71 % | 100,00 % |
-| `config.js` | 100,00 % | 100,00 % | 100,00 % |
-| `view.js` | 97,83 % | 93,33 % | 91,67 % |
-| **Total** | **96,09 %** | **90,91 %** | **90,00 %** |
+| Backend | 122 | 0 | 1 |
+| Comensal | 351 | 0 | 0 |
+| Mesero | 113 | 0 | 0 |
+| Administración y cocina | 36 | 0 | 0 |
+| **Total** | **622** | **0** | **1** |
 
-La refactorización del panel conservó los cinco casos anteriores. Se incrementó la cobertura de líneas del 92,86 % al 96,09 % y de ramas del 76,19 % al 90,91 %. La cobertura de funciones pasó del 100 % al 90 %; el nuevo alcance incluye funciones no ejercitadas. Estas cifras describen reportes de dos estructuras de código diferentes.
+La prueba omitida del backend corresponde a una comprobación que requiere MySQL en un entorno preparado; **no debe contabilizarse como aprobada**. Los resultados `test:mysql` se informan **por separado**, sin sumarlos automáticamente a los 622 si se solapan.
 
-## 12. Verificación de integración
+### Cobertura
 
-El 17 de noviembre de 2026 se verificó el sistema después de integrar el frontend modular del comensal, el panel modular del restaurante y el backend. Se utilizó MySQL como fuente de datos.
-
-### Resultado de la prueba funcional final (CA-01)
-
-| Dato | Resultado observado |
-|---|---|
-| Mesa | 05 |
-| Comensal de prueba | Prueba Integracion Final |
-| Identificador del pedido | 4 |
-| Limonada | 1 × Bs 12 |
-| Silpancho | 1 × Bs 35 |
-| Total | Bs 47 |
-| Estado | Recibido |
-
-El pedido fue registrado desde el frontend del comensal y visualizado en el panel del restaurante. La API confirmó el total de Bs 47 y una conexión operativa con MySQL. Tras detener y reiniciar el backend, se recuperó el pedido 4 con los mismos datos, detalles, total y versión.
-
-### Criterios de aceptación verificados
-
-| ID | Escenario | Resultado esperado | Resultado observado |
-|---|---|---|---|
-| CA-01 | Pedido válido | Registrar el pedido y mostrar el total correcto. | Pedido 4, Bs 47, visible en ambas interfaces. Aprobado. |
-| CA-02 | Pedido sin productos | Rechazar la solicitud sin registrar un pedido vacío. | HTTP 400, `DATOS_INVALIDOS`; 4 pedidos antes y 4 después. Aprobado. |
-
-### Procedimiento de demostración reproducible
-
-Con el backend ejecutándose en modo MySQL y la conexión operativa:
-
-1. Abrir `http://localhost:3000/?mesa=05` en una ventana privada, sin `demo=1`.
-2. Registrar un nombre de prueba, agregar una Limonada y un Silpancho y confirmar el pedido.
-3. Verificar el total mostrado (Bs 47 si se mantienen los precios iniciales).
-4. Abrir `http://localhost:3000/panel/`, filtrar por mesa 05 y actualizar los pedidos. Comprobar el registro del mismo comensal y total.
-5. Identificar el ID del nuevo pedido a través de la API y consultar `GET /api/pedidos/:id`.
-6. Reiniciar el backend y repetir la consulta para verificar la persistencia.
-
-Las cantidades de registros e identificadores pueden variar entre instalaciones. Para comprobar CA-02 directamente en la API, sustituir el ID de ejemplo del siguiente bloque por el de un pedido existente en la base local de pruebas:
+Medida con **Node.js 22.21.0 Test Runner**, `node --test --experimental-test-coverage`, excluyendo carpetas de pruebas (`test/**` y `tests/**`) del informe. Ejemplo desde cada módulo:
 
 ```powershell
-$pedidoId = 4
-$api = "http://localhost:3000/api"
-$pedido = Invoke-RestMethod "$api/pedidos/$pedidoId"
-$antes = Invoke-RestMethod "$api/pedidos"
-
-$cuerpo = @{
-    mesaId = $pedido.mesaId
-    comensalId = $pedido.comensalId
-    items = @()
-} | ConvertTo-Json -Depth 5
-
-try {
-    Invoke-RestMethod -Uri "$api/pedidos" -Method Post `
-        -ContentType "application/json" -Body $cuerpo
-    Write-Host "FALLO: se acepto una solicitud invalida."
-} catch {
-    if ($_.Exception.Response) {
-        Write-Host "Estado HTTP:" ([int]$_.Exception.Response.StatusCode)
-    }
-    Write-Host $_.ErrorDetails.Message
-}
-
-$despues = Invoke-RestMethod "$api/pedidos"
-Write-Host "Pedidos antes:" @($antes).Count
-Write-Host "Pedidos despues:" @($despues).Count
+node --test --experimental-test-coverage `
+  "--test-coverage-exclude=test/**" `
+  "--test-coverage-exclude=tests/**"
 ```
 
-El resultado esperado es HTTP 400 con `DATOS_INVALIDOS` y la misma cantidad de pedidos antes y después. Ejecutar esta comprobación sin otras operaciones concurrentes que creen pedidos.
+| Módulo | Líneas | Ramas | Funciones |
+|---|---:|---:|---:|
+| Backend | **79,30 %** | 88,71 % | 95,45 % |
+| Comensal | **99,53 %** | 90,85 % | 96,92 % |
+| Mesero | **100,00 %** | 97,01 % | 100,00 % |
+| Administración y cocina | **99,08 %** | 93,19 % | 92,68 % |
 
-### Verificación de persistencia mediante SQL
+Estos porcentajes corresponden a los **archivos incluidos en cada reporte**, no a una cobertura global ponderada calculada de todo el repositorio. La consigna pide al menos 60 % del **código evaluable representativo**: el equipo debe justificar alcance/exclusiones y consolidar numeradores y denominadores **sin promediar porcentajes**. Que las pruebas pasen y exista cobertura alta no garantiza ausencia de defectos.
 
-Desde la carpeta `backend/`, abrir MySQL con un usuario local autorizado y ejecutar:
+## 8. Integración continua
 
-```sql
-SOURCE docs/verificacion_persistencia_adriana.sql;
+El flujo [`.github/workflows/devora-pruebas.yml`](.github/workflows/devora-pruebas.yml) ejecuta en GitHub Actions las cuatro suites con **Node.js 22.21.0** y fuente `memory`, al hacer push, pull request o una ejecución manual. No ejecuta un despliegue automático ni sustituye la validación MySQL real.
+
+En el commit `0005d91` se comprobó la **ejecución #9 de GitHub Actions, exitosa**, con el trabajo `pruebas` en verde. Las evidencias locales y el enlace específico de esa ejecución se conservan en el expediente técnico. [Consultar ejecuciones de CI](https://github.com/jeremybecerra/DEVORA/actions).
+
+## 9. Verificación de permisos y recuperación
+
+### Permisos por rol
+
+Con el lanzador activo en memoria, desde otra terminal:
+
+```powershell
+node scripts/verificar-permisos.mjs
 ```
 
-El script contiene consultas de solo lectura para contar registros, consultar pedidos y comensales, comprobar detalles y detectar diferencias entre el total registrado y la suma de subtotales. La consulta de inconsistencias debe devolver cero filas para los datos de prueba consistentes.
+Se ejecutaron **13/13 verificaciones de acceso aprobadas** sobre `0005d91`: solicitudes sin token rechazadas con `401`, restricciones entre roles con `403` y lecturas autorizadas con `200`. Esto prueba los escenarios ejercitados, **no una auditoría integral de seguridad**. En MySQL, el script admite `--mysql` y necesita credenciales privadas de cuentas piloto, según su configuración.
 
-En una verificación anterior con MySQL se registró un pedido de Bs 82 (dos Silpanchos y una Limonada), se comprobó su persistencia tras reiniciar el backend y no se detectaron diferencias de totales en los registros consultados.
+### Fallo controlado y recuperación
 
+En una copia limpia y modo memoria se comprobó:
 
-### Reproducibilidad
+1. `GET /api/salud` → `estado=ok`, `fuenteDatos=memory`.
+2. Detención controlada con `Ctrl+C` → la API deja de responder.
+3. Reinicio con `node scripts/iniciar-piloto.mjs` → la API vuelve a responder con `estado=ok`.
 
-El 17 de noviembre de 2026 se verificó la instalación
-desde una copia limpia del repositorio de GitHub,
-correspondiente a la revisión `7a2d6f3b140499c138ba8f8cfcb207182338c1ca`.
+Esta prueba acredita **recuperación del servicio**, **no recuperación de pedidos**: en memoria los datos se pierden. La comprobación de persistencia tras reinicio en MySQL requiere evidencia independiente con la misma versión y base de datos.
 
-La instalación se realizó en la misma computadora
-de desarrollo mediante `npm ci` y la configuración
-proporcionada en `.env.example`.
+## 10. Seguridad, operación y límites
 
-Resultados obtenidos:
+- La API valida peticiones y distingue permisos de `comensal`, `cocina`, `mesero` y `admin` mediante autenticación Bearer cuando `AUTH_REQUERIDA=true`.
+- El backend calcula totales, controla transiciones de detalles, maneja errores y usa claves de idempotencia para reducir duplicaciones al reintentar.
+- El modo MySQL exige limitar privilegios del usuario de base y configurar secretos locales, sin compartir `.env`.
+- **`CORS_ORIGINS` no sustituye la autorización**. El modo memoria integrado permite `*` solo como entorno de ensayo aislado; no utilizarlo como despliegue público.
+- Sin `AUTH_SECRETO` fijo, los tokens pierden validez al reiniciar. En producción, configurar un secreto estable.
+- No usar nombres, teléfonos, contraseñas ni otros datos personales reales en pruebas o capturas; revisar las evidencias antes de compartirlas.
+- Los pagos son simulados. No se ha verificado despliegue público con HTTPS, recuperación de pérdida de la base de datos, ni pruebas de carga en restaurantes reales para esta versión.
+- Si cambian el código o la configuración después de `0005d91`, repetir al menos las verificaciones afectadas y actualizar la referencia de versión en la documentación.
 
-- Instalación correcta de 77 paquetes.
-- Ninguna vulnerabilidad detectada por npm.
-- Servidor iniciado correctamente.
-- Fuente de datos en memoria (`memory`).
-- Registro del pedido N.º 1 en la mesa 05.
-- Comensal: Prueba Instalacion Final.
-- Productos: una Limonada y un Silpancho.
-- Total esperado y obtenido: Bs 47.
-- Visualización correcta en ambas interfaces.
+## 11. Responsabilidades y documentación de apoyo
 
-La prueba permitió comprobar la reproducibilidad
-del flujo principal sin utilizar credenciales privadas
-ni configurar una base de datos MySQL.
-
-La persistencia con MySQL se verificó de manera
-independiente mediante las pruebas de integración.
-
-La instalación en otros equipos y sistemas operativos
-queda pendiente de verificación.
-
-
-## 13. Seguridad y calidad
-
-- Validación de solicitudes, cantidades e identificadores desde el backend.
-- Cálculo de precios y totales desde el servidor.
-- Idempotencia en la API cuando se proporciona una clave reutilizada para la misma operación y comensal.
-- Control optimista de concurrencia para evitar pérdidas de cambios en pedidos.
-- Manejo centralizado de errores y verificación del estado de MySQL.
-- Usuario MySQL con permisos limitados.
-- Exclusión de credenciales mediante `.gitignore` y configuración de ejemplo en `.env.example`.
-- Uso de `textContent` para representar datos en la tabla del restaurante sin interpretarlos como HTML.
-- Separación de responsabilidades, inyección de dependencias y pruebas automatizadas.
-
-Estas medidas corresponden al alcance local del incremento y no acreditan por sí mismas la seguridad de un despliegue en producción. El archivo `.env` contiene información privada y nunca debe publicarse en GitHub.
-
-## 14. Limitaciones del primer incremento
-
-- El acceso por enlace de mesa está implementado; no se ha verificado un flujo de escaneo físico de códigos QR.
-- El registro de pagos individuales, la integración con pasarelas de pago, el seguimiento de saldos y el cierre de mesas permanecen pendientes.
-- Los flujos de efectivo y QR del modo demostración son simulaciones y no representan transacciones financieras reales.
-- Los endpoints de pagos y llamada al mesero responden HTTP 501 para operaciones fuera del alcance implementado.
-- El panel requiere actualizar la consulta para mostrar pedidos nuevos mientras permanece abierto.
-- La capa de aplicación independiente del comensal está pendiente; varios controladores comparten el estado de la aplicación.
-- Existen archivos, funciones y caminos de ejecución pendientes de cobertura automatizada, especialmente en los controladores del comensal.
-- No se ha verificado un despliegue en producción; HTTPS y los mecanismos completos de autenticación y autorización permanecen pendientes.
-- No se ha realizado una validación formal de las métricas de negocio en restaurantes piloto.
-
-## 15. Equipo de desarrollo
-
-| Integrante | Responsabilidad y contribución principal |
+| Integrante | Área técnica principal |
 |---|---|
-| Alejandra Sejas | Frontend del comensal, diseño de interfaz, modularización y pruebas. |
-| Pamela Condori | Backend, API REST, reglas de negocio, repositorios y pruebas. |
-| Adriana Montenegro | Prototipo de base de datos, verificación de persistencia y consultas SQL. |
-| Jeremy Becerra | Panel del restaurante, modularización, integración de componentes, pruebas y documentación técnica. |
+| Adriana Montenegro | Modelo y migraciones de MySQL, persistencia y verificación de datos. |
+| Pamela Condori | Backend, contratos API, autenticación, reglas y pruebas de integración. |
+| Alejandra Sejas | Interfaces de comensal y mesero, pruebas, trazabilidad y aceptación. |
+| Jeremy Becerra | Administración y cocina, integración, CI, arquitectura y reproducción técnica. |
 
-Hitos del historial de trabajo:
+Documentos relevantes del repositorio:
 
-| Revisión | Contribución |
-|---|---|
-| [`a9845df`](https://github.com/jeremybecerra/DEVORA/commit/a9845df) | Separación de rutas y controladores del backend. |
-| [`0f7d33e`](https://github.com/jeremybecerra/DEVORA/commit/0f7d33e) | Script de verificación de persistencia MySQL. |
-| [`9ae6bb3`](https://github.com/jeremybecerra/DEVORA/commit/9ae6bb3) | Modularización del panel del restaurante. |
-| [`d777757`](https://github.com/jeremybecerra/DEVORA/commit/d777757) | Refactorización del frontend del comensal. |
-| [`d3e8da6`](https://github.com/jeremybecerra/DEVORA/commit/d3e8da6) | Integración de las refactorizaciones. |
-| [`3e5b05e`](https://github.com/jeremybecerra/DEVORA/commit/3e5b05e) | Corrección del cliente HTTP del frontend modularizado. |
-| [`0a20c1c`](https://github.com/jeremybecerra/DEVORA/commit/0a20c1c) | Reconciliación de la rama principal conservando el código integrado. |
+- [Guía de preparación de MySQL para el piloto](backend/docs/guia-devora-piloto.md).
+- [Contrato API del segundo parcial](backend/docs/contrato-parcial2.md); consultar también el [código de rutas](backend/src/routes/) para confirmar el comportamiento vigente.
+- [Backend](backend/README.md) y [API histórica](backend/API.md): algunos pasajes describen incrementos anteriores; prevalece el contrato implementado y la presente guía de ejecución.
+- [Arquitectura del comensal](frontend-comensal/ARQUITECTURA.md).
+- [README del mesero](modulo/vista-mesero/README.md).
+- [Ejecuciones de GitHub Actions](https://github.com/jeremybecerra/DEVORA/actions).
 
-## 16. Documentación adicional
-
-- [Contrato de la API REST](backend/API.md).
-- [Documentación técnica del backend](backend/README.md).
-- [Esquema de MySQL](backend/docs/esquema-mysql.sql).
-- [Consultas de verificación de persistencia](backend/docs/verificacion_persistencia_adriana.sql).
-- [Documentación del frontend del comensal](frontend-comensal/README.md).
-- [Arquitectura del frontend del comensal](frontend-comensal/ARQUITECTURA.md).
-
-## Estado del proyecto
-
-Primer incremento funcional integrado y verificado en un entorno local con MySQL. En la revisión `0a20c1c` se obtuvieron 87 pruebas automatizadas aprobadas, sin fallos ni omisiones. Se verificaron los criterios CA-01 y CA-02 y la persistencia de pedidos después de reiniciar el servidor.
-
-Las funcionalidades pendientes y los límites de la verificación se identifican en las secciones anteriores.
+**Criterio de cierre:** una funcionalidad se considera *implementada* cuando existe en el código; *verificada* cuando se dispone de una comprobación ejecutada con resultado y versión; *pendiente* cuando falta esa evidencia o esa funcionalidad. No extrapolar los resultados de memoria a MySQL ni los de un commit a uno posterior sin verificación.

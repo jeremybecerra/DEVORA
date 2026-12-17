@@ -1,7 +1,8 @@
-# DEVORA · Contrato API del segundo parcial (v1 — PROPUESTA)
+# DEVORA · Contrato de la API (v1 — VIGENTE)
 
-**Responsable:** Pamela (backend). **Estado:** propuesta para confirmar con Adriana, Alejandra y Jeremy.
-**Implementado en memoria (ver `backend/API.md`):** todas las reglas (R1–R10) y las secciones 2 a 8: sesiones, estados por plato, login y roles (`AUTH_REQUERIDA`), comensal, cocina, mesero y panel/admin. `POST /api/comensales` ahora devuelve también `sesionId` y `token`. **MySQL:** implementado y probado contra MySQL 8 real (100/100 pruebas, `npm run test:mysql`; 122 en memoria) sobre el esquema + migración 002 de Adriana (versión del ZIP) + `docs/migraciones/003-ajustes-backend.sql`. Falta que Adriana publique su 002 oficial y confirmar que coincide.
+**Responsable:** Pamela (backend). **Estado:** implementado en memoria y en MySQL.
+**Última verificación:** 16/12/2026 sobre el commit `0005d91`: 122 pruebas aprobadas en memoria y 100/100 contra MySQL 8.0.39 (`npm run test:mysql`).
+**Base de datos:** esquema + migración 002 (Adriana) + `docs/migraciones/003-ajustes-backend.sql` (Pamela). Preparación en `docs/guia-devora-piloto.md`.
 
 Base: `/api` · JSON · fechas en UTC ISO 8601 · errores con el mismo formato del primer parcial
 (`{ codigo, mensaje, detalles? }`). Nuevos códigos: `401 NO_AUTENTICADO`, `403 SIN_PERMISO`,
@@ -232,7 +233,29 @@ Solo admite `{ "estado": "cancelado" }` y solo si todos los detalles siguen `pen
 
 ---
 
-## 9. Cambios que pido a la migración 002 de Adriana
+## 9. Reintentos y rechazos al pedir
+
+**`Idempotency-Key`** (encabezado opcional, hasta 80 caracteres) en `POST /api/pedidos` y `POST /api/pedidos/:id/items`. La vista genera una clave por operación y la repite si reintenta.
+
+| Operación | Si se repite la misma clave | Dónde se guarda la clave |
+|---|---|---|
+| Crear pedido | `200` con el pedido ya creado; no se duplica | Repositorio: con MySQL se conserva al reiniciar el servidor |
+| Agregar productos | El resultado del primer envío; no vuelve a sumar | Memoria del servidor, 10 minutos: se pierde al reiniciar |
+
+**Limitación conocida:** si el servidor se reinicia entre un agregado y su reintento, el agregado podría repetirse.
+
+| `409` al crear o agregar | Causa |
+|---|---|
+| `PRODUCTO_NO_DISPONIBLE` | El producto se agotó |
+| `MESA_CERRADA`, `SESION_CERRADA` | La mesa no recibe pedidos o la visita terminó |
+| `COMENSAL_OTRA_MESA` | El comensal no pertenece a esa mesa |
+| `PEDIDO_CERRADO` | Cocina ya empezó: hay que crear un pedido nuevo |
+| `CANTIDAD_MAXIMA` | Más de 20 unidades del mismo producto |
+| `CONFLICTO_CONCURRENCIA` | El pedido cambió a la vez y los reintentos internos no bastaron |
+
+Ninguno de estos rechazos guarda cambios, así que el comensal puede corregir su selección y enviar otra vez con una clave nueva.
+
+## 10. Historial: cambios pedidos a la migración 002 (ya aplicados)
 
 1. **`asignaciones_mesa`**: agregar `origen ENUM('automatica','manual') NOT NULL DEFAULT 'automatica'` y `motivo VARCHAR(120) NULL` (historial de reasignaciones que pide Jeremy).
 2. **Cuentas del personal**: tabla `usuarios_personal (id, usuario UNIQUE, clave_hash, rol ENUM('admin','cocina','mesero'), mesero_id NULL FK, activo)`. Las claves se guardan con hash (scrypt), nunca en texto.
@@ -240,7 +263,7 @@ Solo admite `{ "estado": "cancelado" }` y solo si todos los detalles siguen `pen
 4. **Importante para el backend:** hoy `actualizarDetalles` borra y vuelve a insertar las líneas del pedido; con estados por detalle eso perdería el estado de cocina. Lo cambio yo en el repositorio (UPDATE de las líneas existentes + INSERT de las nuevas) junto con la regla R8.
 5. El resto (capacidad, meseros, sesiones_mesa, sesion_id, modalidad_pago, estado_preparacion y horas) **queda aprobado como está**.
 
-## 10. Orden de trabajo
+## 11. Historial: orden de trabajo del segundo parcial
 
 1. Todos confirman este contrato (o comentan cambios).
 2. Adriana ajusta la migración 002 y la prueba en `devora_piloto`, sube a su rama.
